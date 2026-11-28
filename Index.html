@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Image Studio</title>
+<style>
+:root{--bg:#f2f4f7;--surface:#fff;--ink:#16202c;--muted:#64748b;--accent:#2563eb;--line:#dde3ea;--shadow:0 1px 2px rgba(15,23,42,.06);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1319;--surface:#171e27;--ink:#e6ebf1;--muted:#94a3b8;--accent:#6ea0ff;--line:#273241;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1319;--surface:#171e27;--ink:#e6ebf1;--muted:#94a3b8;--accent:#6ea0ff;--line:#273241;--shadow:none;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.45;padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.app{max-width:640px;margin:0 auto}
+.top{padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.top h1{font-size:1.2rem;margin:0;letter-spacing:-.01em}
+.top p{margin:2px 0 0;font-size:.82rem;color:var(--muted)}
+.viewer{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:8px 16px}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:42vh;box-shadow:var(--shadow)}
+canvas{display:block;margin:0 auto;max-width:100%;max-height:38vh;height:auto}
+.empty{color:var(--muted);padding:44px 16px;text-align:center;font-size:.92rem}
+.vbar{display:flex;align-items:center;gap:10px;margin-top:8px}
+.vbar input[type=range]{flex:1}
+.vbar span{font-size:.8rem;color:var(--muted);min-width:26px;text-align:end}
+.tabs{display:flex;margin:4px 16px 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:12px 4px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 16px 0;box-shadow:var(--shadow)}
+.card h3{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.field{margin-top:14px}.card h3+.field,.card h3+.seg,.card h3+.opts{margin-top:0}
+.field label{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600;margin-bottom:6px}
+.field label span:last-child{color:var(--muted);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:11px;margin-top:10px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 4px;font-size:.86rem;font-weight:600;color:var(--muted);border-radius:8px}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{flex:1;min-width:70px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:9px 8px;font-size:.86rem;font-weight:600}
+.chip.on{border-color:var(--accent);color:var(--accent)}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:start;border:1px solid var(--line);background:transparent;border-radius:10px;padding:11px 12px;font-size:.92rem}
+.opts button.on{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1px var(--accent)}
+.inp{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.chk{display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:600}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.hint{color:var(--muted);font-size:.82rem;margin:10px 0 0}
+.sub{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.btn{display:block;border:1px solid var(--accent);border-radius:11px;padding:12px;font-weight:700;text-align:center;color:var(--accent);background:transparent;cursor:pointer;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.on{background:var(--accent);color:#fff}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.dock div{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.dock .btn{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--surface);border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.sheet img{max-width:100%;border-radius:8px;display:block;margin:10px 0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div class="app">
+<header class="top"><div><h1>Image Studio</h1><p><span data-i18n="0">Blur · Pixelate · Watermark · Rotate</span></p></div><select id="lang" class="inp" style="width:auto;flex:none" aria-label="Language"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="zh">中文</option><option value="tr">Türkçe</option><option value="fr">Français</option></select></header>
+
+<section class="viewer" aria-label="Preview">
+<div class="stage" id="stage"><div class="empty" id="empty"><span data-i18n="1">Tap “Choose image” below to pick a photo</span></div><canvas id="cv" hidden></canvas></div>
+<div class="vbar">
+<button id="cmp" class="chip" style="flex:none" data-needs disabled><span data-i18n="2">Original (hold)</span></button>
+<input type="range" id="zm" min="1" max="4" step="0.25" value="1" aria-label="Zoom" data-needs disabled><span id="zval">1x</span>
+</div>
+</section>
+
+<nav class="tabs" role="tablist">
+<button data-tab="blur" class="on" role="tab"><span data-i18n="3">Blur</span></button>
+<button data-tab="wm" role="tab"><span data-i18n="4">Watermark</span></button>
+<button data-tab="img" role="tab"><span data-i18n="5">Image</span></button>
+</nav>
+
+<div class="pane" id="pane-blur">
+<div class="card"><h3><span data-i18n="6">Effect</span></h3>
+<div class="seg"><button data-fx="blur" class="on" data-needs disabled><span data-i18n="7">Gaussian blur</span></button><button data-fx="pixel" data-needs disabled><span data-i18n="8">Pixelate</span></button></div>
+<div class="field"><label for="amt"><span><span data-i18n="9">Strength</span></span><span id="val">8</span></label>
+<input type="range" id="amt" min="0" max="50" step="0.5" value="8" data-needs disabled></div>
+<div class="chips"><button class="chip" data-v="3" data-needs disabled><span data-i18n="10">Light</span></button><button class="chip" data-v="10" data-needs disabled><span data-i18n="11">Medium</span></button><button class="chip" data-v="25" data-needs disabled><span data-i18n="12">Strong</span></button><button class="chip" data-v="45" data-needs disabled><span data-i18n="13">Max</span></button></div>
+</div>
+<div class="card"><h3><span data-i18n="14">Where to apply</span></h3>
+<div class="opts" id="modes">
+<button data-mode="full" class="on" data-needs disabled><span data-i18n="15">Whole image</span></button>
+<button data-mode="paint" data-needs disabled><span data-i18n="16">Only the area I select</span></button>
+<button data-mode="keep" data-needs disabled><span data-i18n="17">Keep selection sharp, apply to the rest</span></button>
+</div>
+<div id="tools" hidden>
+<div class="sub" style="margin-top:14px">
+<div class="seg" style="margin-top:0"><button data-tool="brush" class="on"><span data-i18n="18">Brush</span></button><button data-tool="rect"><span data-i18n="19">Box</span></button><button data-tool="circle"><span data-i18n="20">Circle</span></button><button data-tool="move"><span data-i18n="21">Hand</span></button></div>
+<div class="seg"><button id="tPaint" class="on"><span data-i18n="22">Paint</span></button><button id="tErase"><span data-i18n="23">Eraser</span></button></div>
+<div class="chips"><button class="chip" id="tUndo" disabled><span data-i18n="24">Undo</span></button><button class="chip" id="tRedo" disabled><span data-i18n="25">Redo</span></button><button class="chip" id="tClear"><span data-i18n="26">Clear all</span></button></div>
+<div class="field"><label for="bsz"><span><span data-i18n="27">Brush size</span></span><span id="bval">30</span></label><input type="range" id="bsz" min="5" max="100" step="1" value="30"></div>
+<div class="field"><label for="soft"><span><span data-i18n="28">Edge softness</span></span><span id="sval">45</span></label><input type="range" id="soft" min="0" max="100" step="5" value="45"></div>
+<div class="field"><label class="chk"><input type="checkbox" id="tint" checked> <span data-i18n="29">Show selected area in red</span></label></div>
+<p class="hint"><span data-i18n="30">Red shows only in the preview, not in the saved image.</span></p>
+</div></div>
+</div>
+</div>
+
+<div class="pane" id="pane-wm" hidden>
+<div class="card"><h3><span data-i18n="4">Watermark</span></h3>
+<label class="chk"><input type="checkbox" id="wmOn"> <span data-i18n="31">Enable watermark</span></label>
+<div class="seg"><button data-ws="text" class="on"><span data-i18n="32">Text</span></button><button data-ws="logo"><span data-i18n="33">Logo / image</span></button></div>
+<div id="wmTextBox" class="field"><input type="text" class="inp" id="wmTxt" value="&copy; My Name" maxlength="60" aria-label="Watermark text">
+<div class="seg"><button data-wc="#fff" class="on"><span data-i18n="34">White</span></button><button data-wc="#000"><span data-i18n="35">Black</span></button><button data-wc="#e53935"><span data-i18n="36">Red</span></button></div></div>
+<div id="wmLogoBox" class="field" hidden><div class="btn pick"><span data-i18n="37">Choose logo</span><input type="file" id="wmFile" accept="image/*" aria-label="Logo choose karo"></div>
+<p class="hint"><span data-i18n="38">A PNG logo with a transparent background looks best.</span></p></div>
+</div>
+<div class="card"><h3><span data-i18n="39">Style</span></h3>
+<div class="field" style="margin-top:0"><label for="wmSz"><span><span data-i18n="40">Size</span></span><span id="wmSzv">6</span></label><input type="range" id="wmSz" min="2" max="60" step="0.5" value="6"></div>
+<div class="field"><label for="wmOp"><span><span data-i18n="41">Opacity</span></span><span id="wmOpv">60%</span></label><input type="range" id="wmOp" min="10" max="100" step="5" value="60"></div>
+<div class="field"><label for="wmRot"><span><span data-i18n="42">Angle</span></span><span id="wmRotv">0&deg;</span></label><input type="range" id="wmRot" min="-180" max="180" step="5" value="0"></div>
+</div>
+<div class="card"><h3><span data-i18n="43">Position</span></h3>
+<select id="wmPos" class="inp" aria-label="Jagah"><option value="br" data-i18n="44">Bottom right</option><option value="bl" data-i18n="45">Bottom left</option><option value="tr" data-i18n="46">Top right</option><option value="tl" data-i18n="47">Top left</option><option value="c" data-i18n="48">Center</option><option value="tile" data-i18n="49">Tiled across the image (diagonal)</option><option value="free" data-i18n="50">Custom (dragged)</option></select>
+<div class="field"><button id="wmMoveB" class="btn" style="width:100%">Move watermark</button></div>
+<p class="hint"><span data-i18n="53">Drag on the image to move the watermark; pinch with two fingers to resize. Tap “Lock position” to fix it.</span></p>
+</div>
+</div>
+
+<div class="pane" id="pane-img" hidden>
+<div class="card"><h3><span data-i18n="54">Rotate and flip</span></h3>
+<div class="chips" style="margin-top:0"><button class="chip" data-xf="l" data-needs disabled><span data-i18n="55">↺ Left 90°</span></button><button class="chip" data-xf="r" data-needs disabled><span data-i18n="56">↻ Right 90°</span></button><button class="chip" data-xf="f" data-needs disabled><span data-i18n="57">Flip</span></button></div>
+<p class="hint"><span data-i18n="58">Rotating clears Undo history, so rotate before painting.</span></p>
+</div>
+</div>
+</div>
+
+<div class="dock"><div>
+<div class="btn pick"><span data-i18n="59">Choose image</span><input type="file" id="file" accept="image/*" aria-label="Image choose karo"></div>
+<button id="save" class="btn primary" data-needs disabled><span data-i18n="60">Save</span></button>
+</div></div>
+
+<div id="out" class="modal" hidden><div class="sheet"><strong><span data-i18n="61">Image ready</span></strong>
+<p class="hint" style="margin-top:4px"><span data-i18n="62">Press and hold the image, then choose “Save image”.</span></p>
+<img id="outimg" alt="Edited image"><button id="outClose" class="btn primary" style="width:100%"><span data-i18n="63">Close</span></button></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var file=$('file'),cv=$('cv'),ctx=cv.getContext('2d'),amt=$('amt'),val=$('val'),save=$('save'),empty=$('empty'),
+out=$('out'),outimg=$('outimg'),tools=$('tools'),bsz=$('bsz'),soft=$('soft'),tint=$('tint'),zm=$('zm'),
+undoB=$('tUndo'),redoB=$('tRedo'),needs=document.querySelectorAll('[data-needs]'),
+orig=null,blurData=null,outImg=null,mc=null,mctx=null,mode='full',fx='blur',tool='brush',erase=false,
+drawing=false,last=null,start=null,snap=null,hist=[],hi=0,pending=false,blurDirty=true,comparing=false;
+
+function boxes(sigma,n){var w=Math.sqrt(12*sigma*sigma/n+1),wl=Math.floor(w);if(wl%2===0)wl--;if(wl<1)wl=1;var wu=wl+2;
+ var m=Math.round((12*sigma*sigma-n*wl*wl-4*n*wl-3*n)/(-4*wl-4)),r=[];for(var i=0;i<n;i++)r.push(i<m?wl:wu);return r;}
+function pass(a,b,w,h,r,hor){
+ var len=hor?w:h,lines=hor?h:w,step=hor?4:w*4,ls=hor?w*4:4,k=1/(r+r+1);
+ for(var l=0;l<lines;l++){for(var c=0;c<4;c++){
+  var o=l*ls+c,sum=r*a[o],j;
+  for(j=0;j<r;j++)sum+=a[o+Math.min(j,len-1)*step];
+  for(var i=0;i<len;i++){sum+=a[o+Math.min(i+r,len-1)*step];b[o+i*step]=sum*k+0.5;sum-=a[o+Math.max(i-r,0)*step];}
+ }}
+}
+function computeBlur(){
+ var b=parseFloat(amt.value),w=cv.width,h=cv.height,a=new Uint8ClampedArray(orig.data);
+ val.textContent=b;
+ if(fx==='blur'){
+  var sigma=b*w/800;
+  if(sigma>=0.3){var t=new Uint8ClampedArray(a.length),bs=boxes(sigma,3);
+   for(var n=0;n<3;n++){var r=Math.max(1,(bs[n]-1)/2);pass(a,t,w,h,r,true);pass(t,a,w,h,r,false);}}
+ }else{
+  var B=Math.max(1,Math.round(b*w/400)),o=orig.data;
+  if(B>1)for(var y=0;y<h;y+=B)for(var x=0;x<w;x+=B){
+   var x2=Math.min(x+B,w),y2=Math.min(y+B,h),s0=0,s1=0,s2=0,c=0,i;
+   for(var yy=y;yy<y2;yy++)for(var xx=x;xx<x2;xx++){i=(yy*w+xx)*4;s0+=o[i];s1+=o[i+1];s2+=o[i+2];c++;}
+   s0/=c;s1/=c;s2/=c;
+   for(yy=y;yy<y2;yy++)for(xx=x;xx<x2;xx++){i=(yy*w+xx)*4;a[i]=s0;a[i+1]=s1;a[i+2]=s2;}
+  }
+ }
+ blurData=new ImageData(a,w,h);blurDirty=false;
+}
+function composite(forSave){
+ var w=cv.width,h=cv.height,o=orig.data,b=blurData.data,d=outImg.data,N=w*h,m=null;
+ if(mode!=='full')m=mctx.getImageData(0,0,w,h).data;
+ var showTint=!forSave&&tint.checked&&mode!=='full';
+ for(var p=0,i=0;p<N;p++,i+=4){
+  var wb=1,a=0;
+  if(m){a=m[i+3]/255;wb=(mode==='paint')?a:1-a;}
+  var r=o[i]+(b[i]-o[i])*wb,g=o[i+1]+(b[i+1]-o[i+1])*wb,bl=o[i+2]+(b[i+2]-o[i+2])*wb;
+  if(showTint&&a>0){var tt=0.35*a;r=r*(1-tt)+255*tt;g=g*(1-tt)+60*tt;bl=bl*(1-tt)+60*tt;}
+  d[i]=r;d[i+1]=g;d[i+2]=bl;d[i+3]=o[i+3];
+ }
+ ctx.putImageData(outImg,0,0);
+}
+var wm={src:'text',color:'#fff',logo:null};
+function drawWM(fs){
+ if(!orig||!$('wmOn').checked)return;
+ var w=cv.width,h=cv.height,sz=parseFloat($('wmSz').value),fp=w*sz/100,iw,ih,t=$('wmTxt').value,ang=parseFloat($('wmRot').value)*Math.PI/180;
+ ctx.save();ctx.globalAlpha=parseFloat($('wmOp').value)/100;
+ if(wm.src==='text'){
+  if(!t){ctx.restore();return;}
+  ctx.font='bold '+fp+'px "Segoe UI",Arial,sans-serif';ctx.textBaseline='top';ctx.fillStyle=wm.color;
+  if(wm.color==='#fff'){ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=fp*0.12;}
+  iw=ctx.measureText(t).width;ih=fp;
+ }else{
+  if(!wm.logo){ctx.restore();return;}
+  iw=w*sz/100*4;ih=iw*wm.logo.height/wm.logo.width;
+ }
+ function item(x,y){if(wm.src==='text')ctx.fillText(t,x,y);else ctx.drawImage(wm.logo,x,y,iw,ih);}
+ var m=w*0.03,p=$('wmPos').value;
+ if(p==='tile'){
+  var d=Math.hypot(w,h);ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/6+ang);
+  for(var yy=-d,r=0;yy<d;yy+=ih*3,r++)for(var xx=-d+(r%2)*iw*0.9;xx<d;xx+=iw*1.8)item(xx,yy);
+ }else{
+  var cx,cy;
+  if(p==='free'){if(wm.fx==null){wm.fx=0.5;wm.fy=0.5;}cx=wm.fx*w;cy=wm.fy*h;}
+  else{cx=(p==='c')?w/2:(p.charAt(1)==='l'?m+iw/2:w-m-iw/2);cy=(p==='c')?h/2:(p.charAt(0)==='t'?m+ih/2:h-m-ih/2);}
+  ctx.translate(cx,cy);ctx.rotate(ang);item(-iw/2,-ih/2);
+  if(wmMove&&!fs){ctx.shadowColor='transparent';ctx.globalAlpha=1;ctx.setLineDash([8,6]);ctx.lineWidth=Math.max(2,w/400);ctx.strokeStyle='#22d3ee';ctx.strokeRect(-iw/2-6,-ih/2-6,iw+12,ih+12);}
+ }
+ ctx.restore();
+}
+function render(){pending=false;if(!orig||comparing)return;if(blurDirty)computeBlur();composite(false);drawWM();}
+['wmOn','wmTxt','wmSz','wmOp','wmPos','wmRot'].forEach(function(id){
+ var f=function(){$('wmSzv').textContent=$('wmSz').value;$('wmOpv').textContent=$('wmOp').value+'%';$('wmRotv').textContent=$('wmRot').value+'°';queue();};
+ $(id).addEventListener('input',f);$(id).addEventListener('change',f);
+});
+document.querySelectorAll('[data-ws]').forEach(function(x){x.addEventListener('click',function(){
+ wm.src=x.dataset.ws;
+ document.querySelectorAll('[data-ws]').forEach(function(y){y.classList.toggle('on',y===x);});
+ $('wmTextBox').hidden=(wm.src!=='text');$('wmLogoBox').hidden=(wm.src==='text');queue();
+});});
+document.querySelectorAll('[data-wc]').forEach(function(x){x.addEventListener('click',function(){
+ wm.color=x.dataset.wc;
+ document.querySelectorAll('[data-wc]').forEach(function(y){y.classList.toggle('on',y===x);});queue();
+});});
+$('wmFile').addEventListener('change',function(){
+ var f=this.files&&this.files[0];if(!f)return;
+ var fr=new FileReader();
+ fr.onload=function(){var i=new Image();i.onload=function(){wm.logo=i;$('wmOn').checked=true;queue();};i.src=fr.result;};
+ fr.readAsDataURL(f);
+});
+function queue(){if(!pending){pending=true;requestAnimationFrame(render);}}
+
+function radius(){return parseFloat(bsz.value)*cv.width/600;}
+function stamp(x,y){
+ var r=radius(),inner=r*Math.min(0.99,1-parseFloat(soft.value)/100),g=mctx.createRadialGradient(x,y,inner,x,y,r);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');
+ mctx.globalCompositeOperation=erase?'destination-out':'source-over';
+ mctx.fillStyle=g;mctx.beginPath();mctx.arc(x,y,r,0,Math.PI*2);mctx.fill();
+}
+function pos(e){var rc=cv.getBoundingClientRect();return{x:(e.clientX-rc.left)*cv.width/rc.width,y:(e.clientY-rc.top)*cv.height/rc.height};}
+function stroke(p){
+ if(!last)stamp(p.x,p.y);
+ else{var dx=p.x-last.x,dy=p.y-last.y,n=Math.ceil(Math.sqrt(dx*dx+dy*dy)/Math.max(2,radius()/4));
+  for(var i=1;i<=n;i++)stamp(last.x+dx*i/n,last.y+dy*i/n);}
+ last=p;queue();
+}
+function shape(p){
+ mctx.putImageData(snap,0,0);
+ mctx.globalCompositeOperation=erase?'destination-out':'source-over';mctx.fillStyle='#fff';
+ var x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
+ if(tool==='rect')mctx.fillRect(x,y,w,h);
+ else{mctx.beginPath();mctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);mctx.fill();}
+ queue();
+}
+function pushHist(){
+ hist.length=hi+1;hist.push(mctx.getImageData(0,0,mc.width,mc.height));
+ if(hist.length>12)hist.shift();hi=hist.length-1;updHist();
+}
+function updHist(){undoB.disabled=hi<=0;redoB.disabled=hi>=hist.length-1;}
+function goHist(n){hi=n;mctx.globalCompositeOperation='source-over';mctx.putImageData(hist[hi],0,0);updHist();queue();}
+function canPaint(){return orig&&mode!=='full'&&tool!=='move';}
+function setTouch(){cv.style.touchAction=(!wmMove&&(mode==='full'||tool==='move'))?'':'none';}
+
+cv.addEventListener('pointerdown',function(e){
+ if(wmMove&&orig){startDrag(e);return;}
+ if(!canPaint())return;
+ drawing=true;last=null;start=pos(e);try{cv.setPointerCapture(e.pointerId);}catch(x){}
+ if(tool==='brush')stroke(start);else snap=mctx.getImageData(0,0,mc.width,mc.height);
+ e.preventDefault();
+});
+cv.addEventListener('pointermove',function(e){
+ if(wmDrag){moveDrag(e);return;}
+ if(!drawing)return;
+ if(tool==='brush')stroke(pos(e));else shape(pos(e));
+ e.preventDefault();
+});
+function stop(e){
+ if(e&&ptrs[e.pointerId]){delete ptrs[e.pointerId];var k=Object.keys(ptrs);if(k.length)rebase(ptrs[k[0]]);else wmDrag=false;}
+ else if(!Object.keys(ptrs).length)wmDrag=false;
+ if(drawing){drawing=false;last=null;pushHist();}
+}
+cv.addEventListener('pointerup',stop);cv.addEventListener('pointercancel',stop);
+
+document.querySelectorAll('#modes button').forEach(function(x){x.addEventListener('click',function(){
+ mode=x.dataset.mode;
+ document.querySelectorAll('#modes button').forEach(function(y){y.classList.toggle('on',y===x)});
+ tools.hidden=(mode==='full');setTouch();queue();
+});});
+document.querySelectorAll('[data-fx]').forEach(function(x){x.addEventListener('click',function(){
+ fx=x.dataset.fx;document.querySelectorAll('[data-fx]').forEach(function(y){y.classList.toggle('on',y===x)});
+ blurDirty=true;queue();
+});});
+document.querySelectorAll('[data-tool]').forEach(function(x){x.addEventListener('click',function(){
+ tool=x.dataset.tool;document.querySelectorAll('[data-tool]').forEach(function(y){y.classList.toggle('on',y===x)});setTouch();
+});});
+$('tPaint').addEventListener('click',function(){erase=false;$('tPaint').classList.add('on');$('tErase').classList.remove('on');});
+$('tErase').addEventListener('click',function(){erase=true;$('tErase').classList.add('on');$('tPaint').classList.remove('on');});
+$('tClear').addEventListener('click',function(){if(mctx){mctx.globalCompositeOperation='source-over';mctx.clearRect(0,0,mc.width,mc.height);pushHist();queue();}});
+undoB.addEventListener('click',function(){if(hi>0)goHist(hi-1);});
+redoB.addEventListener('click',function(){if(hi<hist.length-1)goHist(hi+1);});
+bsz.addEventListener('input',function(){$('bval').textContent=bsz.value;});
+soft.addEventListener('input',function(){$('sval').textContent=soft.value;});
+tint.addEventListener('change',queue);
+zm.addEventListener('input',function(){
+ var z=parseFloat(zm.value);$('zval').textContent=z+'x';
+ cv.style.width=z>1?(z*100)+'%':'';cv.style.maxWidth=z>1?'none':'100%';cv.style.maxHeight=z>1?'none':'38vh';
+});
+var cmp=$('cmp');
+function showOrig(e){if(!orig)return;comparing=true;ctx.putImageData(orig,0,0);e.preventDefault();}
+function hideOrig(){if(comparing){comparing=false;queue();}}
+cmp.addEventListener('pointerdown',showOrig);cmp.addEventListener('pointerup',hideOrig);
+cmp.addEventListener('pointerleave',hideOrig);cmp.addEventListener('pointercancel',hideOrig);
+cmp.addEventListener('contextmenu',function(e){e.preventDefault();});
+
+file.addEventListener('change',function(){
+ var f=file.files&&file.files[0];if(!f)return;
+ var fr=new FileReader();
+ fr.onload=function(){
+  var i=new Image();
+  i.onload=function(){
+   var sc=Math.min(1,1600/Math.max(i.width,i.height));
+   cv.width=Math.max(1,Math.round(i.width*sc));cv.height=Math.max(1,Math.round(i.height*sc));
+   ctx.drawImage(i,0,0,cv.width,cv.height);
+   orig=ctx.getImageData(0,0,cv.width,cv.height);outImg=new ImageData(cv.width,cv.height);
+   mc=document.createElement('canvas');mc.width=cv.width;mc.height=cv.height;mctx=mc.getContext('2d');
+   hist=[mctx.getImageData(0,0,mc.width,mc.height)];hi=0;updHist();
+   cv.hidden=false;empty.hidden=true;out.hidden=true;
+   needs.forEach(function(x){x.disabled=false});
+   blurDirty=true;render();updMove();
+  };
+  i.onerror=function(){empty.hidden=false;empty.textContent=window.T(64);};
+  i.src=fr.result;
+ };
+ fr.readAsDataURL(f);
+});
+var wmMove=false,wmDrag=false,wdx=0,wdy=0,ptrs={},pinch=null,activeTab='blur',wmLock=false;
+function toFree(){
+ var pr=$('wmPos').value;
+ if(pr!=='free'){var map={br:[0.85,0.9],bl:[0.15,0.9],tr:[0.85,0.1],tl:[0.15,0.1],c:[0.5,0.5],tile:[0.5,0.5]};wm.fx=map[pr][0];wm.fy=map[pr][1];$('wmPos').value='free';}
+ if(wm.fx==null){wm.fx=0.5;wm.fy=0.5;}
+}
+function pdist(){var k=Object.keys(ptrs),a=ptrs[k[0]],b=ptrs[k[1]];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;}
+function rebase(pt){var p=pos(pt);wdx=wm.fx*cv.width-p.x;wdy=wm.fy*cv.height-p.y;pinch=null;}
+function startDrag(e){
+ toFree();
+ ptrs[e.pointerId]={clientX:e.clientX,clientY:e.clientY};
+ try{cv.setPointerCapture(e.pointerId);}catch(x){}
+ if(Object.keys(ptrs).length>=2)pinch={d:pdist(),sz:parseFloat($('wmSz').value)};
+ else rebase(e);
+ wmDrag=true;e.preventDefault();
+}
+function moveDrag(e){
+ if(!ptrs[e.pointerId])return;
+ ptrs[e.pointerId]={clientX:e.clientX,clientY:e.clientY};
+ if(Object.keys(ptrs).length>=2&&pinch){
+  var sz=Math.max(2,Math.min(60,pinch.sz*pdist()/pinch.d));
+  $('wmSz').value=sz;$('wmSzv').textContent=Math.round(sz*10)/10;
+ }else{
+  var p=pos(e);wm.fx=Math.max(0,Math.min(1,(p.x+wdx)/cv.width));wm.fy=Math.max(0,Math.min(1,(p.y+wdy)/cv.height));
+ }
+ queue();e.preventDefault();
+}
+var mvB=$('wmMoveB');
+function updMove(){
+ var arm=activeTab==='wm'&&$('wmOn').checked&&!wmLock&&!!orig;
+ wmMove=arm;mvB.textContent=window.T(arm?52:51);
+ mvB.classList.toggle('on',arm);setTouch();queue();
+}
+mvB.addEventListener('click',function(){wmLock=!wmLock;if(!wmLock)$('wmOn').checked=true;updMove();});
+$('wmOn').addEventListener('change',updMove);
+window.setActiveTab=function(t){activeTab=t;updMove();};
+window.refreshMv=function(){updMove();};
+function xform(k){
+ if(!orig)return;
+ var w=cv.width,h=cv.height,nw=(k==='f')?w:h,nh=(k==='f')?h:w;
+ function go(src){
+  var c=document.createElement('canvas');c.width=nw;c.height=nh;var x=c.getContext('2d');
+  if(k==='r'){x.translate(nw,0);x.rotate(Math.PI/2);}
+  else if(k==='l'){x.translate(0,nh);x.rotate(-Math.PI/2);}
+  else{x.translate(nw,0);x.scale(-1,1);}
+  x.drawImage(src,0,0);return c;
+ }
+ var t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(orig,0,0);
+ var no=go(t),nm=go(mc);
+ cv.width=nw;cv.height=nh;
+ orig=no.getContext('2d').getImageData(0,0,nw,nh);outImg=new ImageData(nw,nh);
+ mc=nm;mctx=mc.getContext('2d');
+ hist=[mctx.getImageData(0,0,nw,nh)];hi=0;updHist();
+ blurDirty=true;queue();
+}
+document.querySelectorAll('[data-xf]').forEach(function(x){x.addEventListener('click',function(){xform(x.dataset.xf);});});
+amt.addEventListener('input',function(){blurDirty=true;queue();});
+document.querySelectorAll('[data-v]').forEach(function(x){x.addEventListener('click',function(){amt.value=x.dataset.v;blurDirty=true;queue();});});
+save.addEventListener('click',function(){
+ if(blurDirty)computeBlur();
+ composite(true);drawWM(true);outimg.src=cv.toDataURL('image/png');composite(false);drawWM();
+ out.hidden=false;out.scrollIntoView({behavior:'smooth'});
+});
+})();
+</script>
+<script>
+(function(){
+var tabs=document.querySelectorAll('[data-tab]');
+tabs.forEach(function(t){t.addEventListener('click',function(){
+ tabs.forEach(function(x){x.classList.toggle('on',x===t);});
+ document.querySelectorAll('.pane').forEach(function(p){p.hidden=(p.id!=='pane-'+t.dataset.tab);});
+ if(window.setActiveTab)window.setActiveTab(t.dataset.tab);
+});});
+document.getElementById('outClose').addEventListener('click',function(){document.getElementById('out').hidden=true;});
+})();
+</script>
+<script>
+(function(){
+var L={"en": ["Blur · Pixelate · Watermark · Rotate", "Tap “Choose image” below to pick a photo", "Original (hold)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Light", "Medium", "Strong", "Max", "Where to apply", "Whole image", "Only the area I select", "Keep selection sharp, apply to the rest", "Brush", "Box", "Circle", "Hand", "Paint", "Eraser", "Undo", "Redo", "Clear all", "Brush size", "Edge softness", "Show selected area in red", "Red shows only in the preview, not in the saved image.", "Enable watermark", "Text", "Logo / image", "White", "Black", "Red", "Choose logo", "A PNG logo with a transparent background looks best.", "Style", "Size", "Opacity", "Angle", "Position", "Bottom right", "Bottom left", "Top right", "Top left", "Center", "Tiled across the image (diagonal)", "Custom (dragged)", "Move watermark", "Lock position", "Drag on the image to move the watermark; pinch with two fingers to resize. Tap “Lock position” to fix it.", "Rotate and flip", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotating clears Undo history, so rotate before painting.", "Choose image", "Save", "Image ready", "Press and hold the image, then choose “Save image”.", "Close", "Could not open this image. Try a JPG or PNG.", "© My Name"], "hinglish": ["Blur · Pixelate · Watermark · Rotate", "Neeche \"Image choose karo\" dabake gallery se image lo", "Original (dabaye rakho)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Halka", "Medium", "Strong", "Max", "Kahan lagana hai", "Poori image", "Jo hissa chunu, wahi par", "Jo hissa chunu wo saaf, baaki par", "Brush", "Box", "Gola", "Haath", "Paint", "Eraser", "Undo", "Redo", "Sab mitao", "Brush size", "Kinara soft", "Chuna hissa laal dikhao", "Laal rang sirf preview mein dikhta hai, save ki hui image mein nahi aata. \"Haath\" se zoom ke baad image scroll hoti hai.", "Watermark chalu karo", "Text", "Logo / image", "Safed", "Kaala", "Laal", "Logo choose karo", "Transparent background wala PNG logo sabse achha dikhta hai.", "Style", "Size", "Opacity", "Tedha (angle)", "Jagah", "Neeche-right", "Neeche-left", "Upar-right", "Upar-left", "Beech mein", "Poori image par (tirchha, repeat)", "Khud khiskaya hua", "Watermark ko khiskao", "Fix karo (jagah pakki)", "Watermark chalu ho to image par ungli se khiskao, do ungliyon se (pinch) bada-chhota karo. Jagah pakki karne ke liye \"Fix karo\" dabao, dobara khiskana ho to \"Khiskao\".", "Ghumao aur palto", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotate karne par Undo history saaf ho jaati hai, isliye pehle rotate karo, phir paint karo. Bahut badi image 1600 px tak chhoti ho jaati hai.", "Image choose karo", "Save karo", "Image tayyar hai", "Image ko dabaye rakho (long-press) aur \"Save image\" chuno.", "Band karo", "Ye image open nahi ho paayi. Koi JPG ya PNG try karo.", "© Mera Naam"], "hi": ["ब्लर · पिक्सलेट · वॉटरमार्क · रोटेट", "फ़ोटो चुनने के लिए नीचे “इमेज चुनें” दबाएँ", "ओरिजिनल (दबाए रखें)", "ब्लर", "वॉटरमार्क", "इमेज", "इफ़ेक्ट", "गॉसियन ब्लर", "पिक्सलेट", "तीव्रता", "हल्का", "मध्यम", "तेज़", "अधिकतम", "कहाँ लगाना है", "पूरी इमेज", "सिर्फ़ चुना हुआ हिस्सा", "चुना हिस्सा साफ़ रखें, बाक़ी पर लगाएँ", "ब्रश", "बॉक्स", "गोला", "हाथ", "पेंट", "इरेज़र", "पूर्ववत", "फिर करें", "सब मिटाएँ", "ब्रश का आकार", "किनारे की कोमलता", "चुना हुआ हिस्सा लाल दिखाएँ", "लाल रंग सिर्फ़ प्रीव्यू में दिखता है, सेव की गई इमेज में नहीं।", "वॉटरमार्क चालू करें", "टेक्स्ट", "लोगो / इमेज", "सफ़ेद", "काला", "लाल", "लोगो चुनें", "पारदर्शी बैकग्राउंड वाला PNG लोगो सबसे अच्छा दिखता है।", "शैली", "आकार", "पारदर्शिता", "कोण", "स्थान", "नीचे दाएँ", "नीचे बाएँ", "ऊपर दाएँ", "ऊपर बाएँ", "बीच में", "पूरी इमेज पर (तिरछा, रिपीट)", "अपनी जगह (खिसकाया हुआ)", "वॉटरमार्क खिसकाएँ", "जगह पक्की करें", "इमेज पर खिसकाकर वॉटरमार्क हिलाएँ, दो उँगलियों से पिंच करके आकार बदलें। पक्का करने के लिए “जगह पक्की करें” दबाएँ।", "घुमाएँ और पलटें", "↺ बाएँ 90°", "↻ दाएँ 90°", "पलटें", "रोटेट करने पर Undo हिस्ट्री साफ़ हो जाती है, इसलिए पेंट से पहले रोटेट करें।", "इमेज चुनें", "सेव करें", "इमेज तैयार है", "इमेज को दबाए रखें (लॉन्ग-प्रेस) और “Save image” चुनें।", "बंद करें", "यह इमेज नहीं खुल पाई। कोई JPG या PNG आज़माएँ।", "© मेरा नाम"], "ar": ["تمويه · تبكسل · علامة مائية · تدوير", "اضغط «اختيار صورة» في الأسفل لاختيار صورة", "الأصلية (اضغط مطولاً)", "تمويه", "علامة مائية", "الصورة", "التأثير", "تمويه غاوسي", "تبكسل", "الشدة", "خفيف", "متوسط", "قوي", "الأقصى", "مكان التطبيق", "الصورة كاملة", "المنطقة التي أحددها فقط", "إبقاء المنطقة المحددة واضحة وتطبيقه على الباقي", "فرشاة", "مربع", "دائرة", "يد", "رسم", "ممحاة", "تراجع", "إعادة", "مسح الكل", "حجم الفرشاة", "نعومة الحواف", "عرض المنطقة المحددة باللون الأحمر", "يظهر اللون الأحمر في المعاينة فقط وليس في الصورة المحفوظة.", "تفعيل العلامة المائية", "نص", "شعار / صورة", "أبيض", "أسود", "أحمر", "اختيار شعار", "يبدو شعار PNG بخلفية شفافة أفضل.", "النمط", "الحجم", "الشفافية", "الزاوية", "الموضع", "أسفل اليمين", "أسفل اليسار", "أعلى اليمين", "أعلى اليسار", "الوسط", "مكرر على كامل الصورة (قطري)", "مخصص (بالسحب)", "تحريك العلامة المائية", "تثبيت الموضع", "اسحب على الصورة لتحريك العلامة المائية، واستخدم إصبعين لتغيير الحجم. اضغط «تثبيت الموضع» لتثبيتها.", "تدوير وقلب", "↺ يسار 90°", "↻ يمين 90°", "قلب", "يؤدي التدوير إلى مسح سجل التراجع، لذا دوّر قبل الرسم.", "اختيار صورة", "حفظ", "الصورة جاهزة", "اضغط مطولاً على الصورة ثم اختر «حفظ الصورة».", "إغلاق", "تعذّر فتح هذه الصورة. جرّب صورة JPG أو PNG.", "© اسمي"], "zh": ["模糊 · 像素化 · 水印 · 旋转", "点击下方“选择图片”来挑选照片", "原图（按住）", "模糊", "水印", "图片", "效果", "高斯模糊", "像素化", "强度", "轻", "中", "强", "最大", "应用范围", "整张图片", "仅所选区域", "保持所选区域清晰，其余部分应用效果", "画笔", "方框", "圆形", "移动", "涂抹", "橡皮擦", "撤销", "重做", "全部清除", "画笔大小", "边缘柔和度", "用红色显示所选区域", "红色仅显示在预览中，不会出现在保存的图片里。", "启用水印", "文字", "徽标 / 图片", "白色", "黑色", "红色", "选择徽标", "背景透明的 PNG 徽标效果最佳。", "样式", "大小", "不透明度", "角度", "位置", "右下", "左下", "右上", "左上", "居中", "铺满整张图片（斜向）", "自定义（拖动）", "移动水印", "锁定位置", "在图片上拖动可移动水印，双指捏合可缩放。点“锁定位置”即可固定。", "旋转与翻转", "↺ 向左 90°", "↻ 向右 90°", "翻转", "旋转会清除撤销记录，请在涂抹前先旋转。", "选择图片", "保存", "图片已就绪", "长按图片，然后选择“保存图片”。", "关闭", "无法打开这张图片，请尝试 JPG 或 PNG。", "© 我的名字"], "tr": ["Bulanıklaştır · Pikselleştir · Filigran · Döndür", "Fotoğraf seçmek için aşağıdaki “Resim seç” düğmesine dokunun", "Orijinal (basılı tut)", "Bulanıklık", "Filigran", "Resim", "Efekt", "Gauss bulanıklığı", "Pikselleştir", "Şiddet", "Hafif", "Orta", "Güçlü", "Maks", "Nereye uygulansın", "Tüm resim", "Yalnızca seçtiğim alan", "Seçimi net tut, geri kalana uygula", "Fırça", "Kutu", "Daire", "El", "Boya", "Silgi", "Geri al", "Yinele", "Hepsini temizle", "Fırça boyutu", "Kenar yumuşaklığı", "Seçili alanı kırmızı göster", "Kırmızı yalnızca önizlemede görünür, kaydedilen resimde görünmez.", "Filigranı etkinleştir", "Metin", "Logo / resim", "Beyaz", "Siyah", "Kırmızı", "Logo seç", "Şeffaf arka planlı PNG logo en iyi görünür.", "Stil", "Boyut", "Opaklık", "Açı", "Konum", "Sağ alt", "Sol alt", "Sağ üst", "Sol üst", "Orta", "Tüm resme döşenmiş (çapraz)", "Özel (sürüklenen)", "Filigranı taşı", "Konumu sabitle", "Filigranı taşımak için görselde sürükleyin, boyutlandırmak için iki parmakla sıkıştırın. Sabitlemek için “Konumu sabitle”ye dokunun.", "Döndür ve çevir", "↺ Sola 90°", "↻ Sağa 90°", "Çevir", "Döndürme, Geri al geçmişini siler; boyamadan önce döndürün.", "Resim seç", "Kaydet", "Resim hazır", "Resme basılı tutun, ardından “Resmi kaydet”i seçin.", "Kapat", "Bu resim açılamadı. JPG veya PNG deneyin.", "© Adım"], "fr": ["Flou · Pixeliser · Filigrane · Pivoter", "Appuyez sur « Choisir une image » ci-dessous pour sélectionner une photo", "Original (maintenir)", "Flou", "Filigrane", "Image", "Effet", "Flou gaussien", "Pixeliser", "Intensité", "Léger", "Moyen", "Fort", "Max", "Où appliquer", "Image entière", "Uniquement la zone sélectionnée", "Garder la sélection nette, appliquer au reste", "Pinceau", "Rectangle", "Cercle", "Main", "Peindre", "Gomme", "Annuler", "Rétablir", "Tout effacer", "Taille du pinceau", "Douceur des bords", "Afficher la zone sélectionnée en rouge", "Le rouge n’apparaît que dans l’aperçu, pas dans l’image enregistrée.", "Activer le filigrane", "Texte", "Logo / image", "Blanc", "Noir", "Rouge", "Choisir un logo", "Un logo PNG à fond transparent rend mieux.", "Style", "Taille", "Opacité", "Angle", "Position", "Bas droite", "Bas gauche", "Haut droite", "Haut gauche", "Centre", "En mosaïque sur toute l’image (diagonal)", "Personnalisée (déplacée)", "Déplacer le filigrane", "Verrouiller la position", "Faites glisser sur l’image pour déplacer le filigrane, pincez à deux doigts pour le redimensionner. Touchez « Verrouiller la position » pour le fixer.", "Pivoter et retourner", "↺ Gauche 90°", "↻ Droite 90°", "Retourner", "La rotation efface l’historique d’annulation : pivotez avant de peindre.", "Choisir une image", "Enregistrer", "Image prête", "Maintenez l’image appuyée, puis choisissez « Enregistrer l’image ».", "Fermer", "Impossible d’ouvrir cette image. Essayez un JPG ou un PNG.", "© Mon nom"]},WD=65,cur='en';
+window.T=function(k){return (L[cur]||L.en)[k];};
+function apply(c){
+ cur=L[c]?c:'en';var d=document.documentElement;
+ d.lang=cur==='hinglish'?'hi-Latn':cur;d.dir=cur==='ar'?'rtl':'ltr';
+ document.querySelectorAll('[data-i18n]').forEach(function(e){e.textContent=window.T(+e.dataset.i18n);});
+ var inp=document.getElementById('wmTxt'),defs=Object.keys(L).map(function(k){return L[k][WD];});
+ if(defs.indexOf(inp.value)>-1&&inp.value!==window.T(WD)){inp.value=window.T(WD);inp.dispatchEvent(new Event('input'));}
+ if(window.refreshMv)window.refreshMv();
+ document.getElementById('lang').value=cur;
+ try{localStorage.setItem('studio-lang',cur);}catch(e){}
+}
+document.getElementById('lang').addEventListener('change',function(){apply(this.value);});
+var saved='en';try{saved=localStorage.getItem('studio-lang')||'en';}catch(e){}
+apply(saved);
+})();
+</script>
+</body>
+</html>
