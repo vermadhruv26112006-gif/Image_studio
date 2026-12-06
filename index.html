@@ -60,33 +60,65 @@ button:disabled{opacity:.4;cursor:default}
 .sheet{background:var(--surface);border-radius:16px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
 .sheet img{max-width:100%;border-radius:8px;display:block;margin:10px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#vc{display:none;position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;pointer-events:none}
+.viewer.fo{z-index:60}.viewer.fo .vbar{display:none}
+.stage.fs{position:fixed;inset:0;z-index:40;max-height:none;border-radius:0;border:0;background:#0b0f14;overflow:hidden;touch-action:none}
+.stage.fs canvas{position:absolute;left:0;top:0;max-width:none;max-height:none;margin:0;transform-origin:0 0}
+#fbar{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--surface);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.frow{display:flex;gap:10px;align-items:center;max-width:640px;margin:0 auto}.frow+.frow{margin-top:8px}
+.frow label{flex:1;font-size:.78rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.frow .chip{min-width:0;flex:1;font-size:.8rem;padding:9px 4px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}.sw.on{outline:3px solid var(--accent);outline-offset:2px}
+#fRLock.on,#rLockB.on{background:var(--accent);color:#fff}#fRLock.on::before,#rLockB.on::before{content:"\1F512 "}
+#fFreeze.on{background:var(--accent);color:#fff}#fFreeze.on::before{content:"\1F512 "}
+.dock .btn{font-size:.86rem;padding:11px 6px}.dock>div{gap:8px}
 </style>
 </head>
 <body>
 
 <div class="app">
-<header class="top"><div><h1>Image Studio</h1><p><span data-i18n="0">Blur · Pixelate · Watermark · Rotate</span></p></div><select id="lang" class="inp" style="width:auto;flex:none" aria-label="Language"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="zh">中文</option><option value="tr">Türkçe</option><option value="fr">Français</option></select></header>
+<header class="top"><div><h1>Image Studio</h1><p><span data-i18n="0">Blur · Pixelate · Watermark · Rotate</span></p></div><div style="display:flex;gap:8px;align-items:center;flex:none"><select id="lang" class="inp" style="width:auto" aria-label="Language"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">हिन्दी</option><option value="ar">العربية</option><option value="zh">中文</option><option value="tr">Türkçe</option><option value="fr">Français</option></select><button id="themeB" class="chip" style="flex:none;min-width:0;padding:9px 12px" aria-label="Theme">◐</button></div></header>
 
 <section class="viewer" aria-label="Preview">
-<div class="stage" id="stage"><div class="empty" id="empty"><span data-i18n="1">Tap “Choose image” below to pick a photo</span></div><canvas id="cv" hidden></canvas></div>
+<div class="stage" id="stage"><div class="empty" id="empty"><span data-i18n="1">Tap “Choose image” below to pick a photo</span></div><canvas id="cv" hidden></canvas><canvas id="vc"></canvas></div>
 <div class="vbar">
+<button id="focusB" class="chip" style="flex:none" data-needs disabled><span data-i18n="79">Focus</span></button>
 <button id="cmp" class="chip" style="flex:none" data-needs disabled><span data-i18n="2">Original (hold)</span></button>
 <input type="range" id="zm" min="1" max="4" step="0.25" value="1" aria-label="Zoom" data-needs disabled><span id="zval">1x</span>
+</div>
+<div id="fbar" hidden>
+<div class="frow"><label><span><span data-i18n="9">Strength</span></span><input type="range" id="famt" min="0" max="50" step="0.5" value="8"></label><label><span><span data-i18n="27">Brush size</span></span><input type="range" id="fbsz" min="5" max="100" step="1" value="30"></label></div>
+<div class="frow"><button class="chip" id="fFreeze"><span data-i18n="81">Freeze</span></button><button class="chip" id="fErase"><span data-i18n="23">Eraser</span></button><button class="chip" id="fUndo" disabled><span data-i18n="24">Undo</span></button><button class="chip" id="fRedo" disabled><span data-i18n="25">Redo</span></button></div>
+<div class="frow"><button class="chip" id="fRuler" data-needs disabled><span data-i18n="105">Ruler</span></button><button class="chip" id="fRLock" disabled><span data-i18n="106">Lock ruler</span></button><button class="chip" id="fZoom">&#10226; 1.0x</button><button class="btn primary" id="fDone" style="flex:1;padding:9px"><span data-i18n="80">Done</span></button></div>
 </div>
 </section>
 
 <nav class="tabs" role="tablist">
 <button data-tab="blur" class="on" role="tab"><span data-i18n="3">Blur</span></button>
+<button data-tab="adj" role="tab"><span data-i18n="66">Adjust</span></button>
 <button data-tab="wm" role="tab"><span data-i18n="4">Watermark</span></button>
 <button data-tab="img" role="tab"><span data-i18n="5">Image</span></button>
 </nav>
 
 <div class="pane" id="pane-blur">
 <div class="card"><h3><span data-i18n="6">Effect</span></h3>
-<div class="seg"><button data-fx="blur" class="on" data-needs disabled><span data-i18n="7">Gaussian blur</span></button><button data-fx="pixel" data-needs disabled><span data-i18n="8">Pixelate</span></button></div>
+<div class="seg" style="flex-wrap:wrap"><button style="flex:1 1 40%" data-fx="blur" class="on" data-needs disabled><span data-i18n="7">Gaussian blur</span></button><button style="flex:1 1 40%" data-fx="pixel" data-needs disabled><span data-i18n="8">Pixelate</span></button><button style="flex:1 1 40%" data-fx="motion" data-needs disabled><span data-i18n="94">Motion</span></button><button style="flex:1 1 40%" data-fx="radial" data-needs disabled><span data-i18n="95">Radial</span></button></div>
 <div class="field"><label for="amt"><span><span data-i18n="9">Strength</span></span><span id="val">8</span></label>
 <input type="range" id="amt" min="0" max="50" step="0.5" value="8" data-needs disabled></div>
+<div class="field" id="mField" hidden><label for="mAng"><span><span data-i18n="96">Direction</span></span><span id="mAngv">0&deg;</span></label><input type="range" id="mAng" min="0" max="180" step="1" value="0"></div>
 <div class="chips"><button class="chip" data-v="3" data-needs disabled><span data-i18n="10">Light</span></button><button class="chip" data-v="10" data-needs disabled><span data-i18n="11">Medium</span></button><button class="chip" data-v="25" data-needs disabled><span data-i18n="12">Strong</span></button><button class="chip" data-v="45" data-needs disabled><span data-i18n="13">Max</span></button></div>
+</div>
+<div class="card"><h3><span data-i18n="105">Ruler</span></h3>
+<div class="chips" style="margin-top:0"><button class="chip" id="rTog" data-needs disabled><span data-i18n="105">Ruler</span></button><button class="chip" id="rLockB" disabled><span data-i18n="106">Lock ruler</span></button></div>
+<div class="chips" id="rChips" style="margin-top:8px"></div>
+<div class="chips"><button class="chip" id="rAdd" disabled><span data-i18n="100">Add ruler</span></button><button class="chip" id="rDel" disabled><span data-i18n="101">Remove ruler</span></button></div>
+<div class="field"><label for="rSz"><span><span data-i18n="40">Size</span></span><span id="rSzv">60</span></label><input type="range" id="rSz" min="10" max="300" step="1" value="60"></div>
+<div class="field"><label for="rWd"><span><span data-i18n="102">Width</span></span><span id="rWdv">3</span></label><input type="range" id="rWd" min="0.5" max="15" step="0.5" value="3"></div>
+<div class="field"><label for="rAng"><span><span data-i18n="42">Angle</span></span><span id="rAngv">0&deg;</span></label><input type="range" id="rAng" min="0" max="180" step="1" value="0"></div>
+<div class="field"><label for="rNum"><span><span data-i18n="82">Type angle (0–180°)</span></span></label><input type="number" id="rNum" class="inp" min="0" max="180" step="any" inputmode="decimal" placeholder="0 – 180"></div>
+<div class="field"><label><span><span data-i18n="83">Ruler color</span></span></label><div class="swatches" id="rCols"><button class="sw on" data-rc="auto" aria-label="Auto" style="background:linear-gradient(135deg,#f59e0b 50%,#2563eb 50%)"></button><button class="sw" data-rc="#f59e0b" aria-label="Yellow" style="background:#f59e0b"></button><button class="sw" data-rc="#2563eb" aria-label="Blue" style="background:#2563eb"></button><button class="sw" data-rc="#ef4444" aria-label="Red" style="background:#ef4444"></button><button class="sw" data-rc="#22c55e" aria-label="Green" style="background:#22c55e"></button><button class="sw" data-rc="#ffffff" aria-label="White" style="background:#ffffff"></button><button class="sw" data-rc="#000000" aria-label="Black" style="background:#000000"></button></div></div>
+<div class="field"><label for="rOp"><span><span data-i18n="41">Opacity</span></span><span id="rOpv">100%</span></label><input type="range" id="rOp" min="20" max="100" step="5" value="100"></div>
+<p class="hint"><span data-i18n="107">Place the ruler, lock it, then paint: the effect stays on the side where you start your stroke.</span></p>
 </div>
 <div class="card"><h3><span data-i18n="14">Where to apply</span></h3>
 <div class="opts" id="modes">
@@ -128,22 +160,59 @@ button:disabled{opacity:.4;cursor:default}
 </div>
 </div>
 
+<div class="pane" id="pane-adj" hidden>
+<div class="card"><h3><span data-i18n="67">Colors</span></h3>
+<div class="field" style="margin-top:0"><label for="adjB"><span><span data-i18n="68">Brightness</span></span><span id="adjBv">0</span></label><input type="range" id="adjB" min="-100" max="100" step="1" value="0"></div>
+<div class="field"><label for="adjC"><span><span data-i18n="69">Contrast</span></span><span id="adjCv">0</span></label><input type="range" id="adjC" min="-100" max="100" step="1" value="0"></div>
+<div class="field"><label for="adjS"><span><span data-i18n="70">Saturation</span></span><span id="adjSv">0</span></label><input type="range" id="adjS" min="-100" max="100" step="1" value="0"></div>
+<div class="field"><label for="adjSh"><span><span data-i18n="97">Sharpen</span></span><span id="adjShv">0</span></label><input type="range" id="adjSh" min="0" max="100" step="1" value="0"></div>
+<div class="field"><label for="adjVg"><span><span data-i18n="98">Vignette</span></span><span id="adjVgv">0</span></label><input type="range" id="adjVg" min="0" max="100" step="1" value="0"></div>
+<div class="chips"><button class="chip" id="adjReset"><span data-i18n="76">Reset colors</span></button></div>
+</div>
+<div class="card"><h3><span data-i18n="71">Filters</span></h3>
+<div class="seg" style="margin-top:0"><button data-flt="0" class="on"><span data-i18n="72">None</span></button><button data-flt="1"><span data-i18n="73">B&W</span></button><button data-flt="2"><span data-i18n="74">Sepia</span></button><button data-flt="3"><span data-i18n="75">Invert</span></button></div>
+</div>
+</div>
+
 <div class="pane" id="pane-img" hidden>
 <div class="card"><h3><span data-i18n="54">Rotate and flip</span></h3>
 <div class="chips" style="margin-top:0"><button class="chip" data-xf="l" data-needs disabled><span data-i18n="55">↺ Left 90°</span></button><button class="chip" data-xf="r" data-needs disabled><span data-i18n="56">↻ Right 90°</span></button><button class="chip" data-xf="f" data-needs disabled><span data-i18n="57">Flip</span></button></div>
 <p class="hint"><span data-i18n="58">Rotating clears Undo history, so rotate before painting.</span></p>
 </div>
 </div>
+<div class="card"><h3><span data-i18n="87">Crop</span></h3>
+<div class="chips" style="margin-top:0"><button class="chip" id="cropB" data-needs disabled><span data-i18n="87">Crop</span></button></div>
+<div id="cropTools" hidden>
+<div class="seg"><button data-ca="0" class="on"><span data-i18n="90">Free</span></button><button data-ca="1">1:1</button><button data-ca="0.8">4:5</button><button data-ca="1.7778">16:9</button><button data-ca="0.75">3:4</button></div>
+<div class="chips"><button class="chip" id="cropOk"><span data-i18n="88">Apply</span></button><button class="chip" id="cropNo"><span data-i18n="89">Cancel</span></button></div>
+<p class="hint"><span data-i18n="93">Drag the box or its edges. Tap Apply to cut the image.</span></p>
+</div></div>
+<div class="card"><h3><span data-i18n="91">View</span></h3><label class="chk" style="margin-top:0"><input type="checkbox" id="gridOn"> <span data-i18n="92">Show grid lines</span></label>
+<div class="field"><label><span><span data-i18n="103">Grid color</span></span></label><div class="swatches"><button class="sw on" data-gc="auto" aria-label="Auto" style="background:linear-gradient(135deg,#fff 50%,#444 50%)"></button><button class="sw" data-gc="#f59e0b" aria-label="Yellow" style="background:#f59e0b"></button><button class="sw" data-gc="#2563eb" aria-label="Blue" style="background:#2563eb"></button><button class="sw" data-gc="#ef4444" aria-label="Red" style="background:#ef4444"></button><button class="sw" data-gc="#22c55e" aria-label="Green" style="background:#22c55e"></button><button class="sw" data-gc="#ffffff" aria-label="White" style="background:#ffffff"></button><button class="sw" data-gc="#000000" aria-label="Black" style="background:#000000"></button></div></div>
+<div class="field"><label for="gDiv"><span><span data-i18n="104">Divisions</span></span><span id="gDivv">3</span></label><input type="range" id="gDiv" min="2" max="10" step="1" value="3"></div>
+<label class="chk" style="margin-top:14px"><input type="checkbox" id="cmpOn"> <span data-i18n="99">Before / After slider</span></label></div>
+<div class="card"><h3><span data-i18n="84">Format</span></h3>
+<div class="seg" style="margin-top:0"><button data-pre="premium" class="on"><span data-i18n="111">Premium</span></button><button data-pre="std"><span data-i18n="112">Standard</span></button><button data-pre="small"><span data-i18n="113">Small file</span></button></div>
+<p class="hint" style="margin-top:8px"><span data-i18n="114">Premium = lossless PNG at the photo’s full size.</span></p>
+<div class="seg"><button data-fmt="png" class="on">PNG</button><button data-fmt="jpg">JPG</button><button data-fmt="webp">WebP</button></div>
+<div class="field" id="qField" hidden><label for="oq"><span><span data-i18n="85">Quality</span></span><span id="oqv">92%</span></label><input type="range" id="oq" min="50" max="100" step="1" value="92"></div>
+</div>
+<div class="card"><h3><span data-i18n="77">Output size</span></h3>
+<div class="seg" style="margin-top:0"><button data-up="0" class="on"><span data-i18n="86">Original</span></button><button data-up="1">1x</button><button data-up="2">2x</button><button data-up="3">3x</button><button data-up="4">4x</button></div>
+<p class="hint"><span data-i18n="78">Larger sizes enlarge the saved image smoothly (max 4096 px on the long side). It cannot add new detail.</span></p>
+</div>
 </div>
 
 <div class="dock"><div>
 <div class="btn pick"><span data-i18n="59">Choose image</span><input type="file" id="file" accept="image/*" aria-label="Image choose karo"></div>
 <button id="save" class="btn primary" data-needs disabled><span data-i18n="60">Save</span></button>
+<button id="dlB" class="btn" data-needs disabled><span data-i18n="108">Download</span></button>
 </div></div>
 
 <div id="out" class="modal" hidden><div class="sheet"><strong><span data-i18n="61">Image ready</span></strong>
 <p class="hint" style="margin-top:4px"><span data-i18n="62">Press and hold the image, then choose “Save image”.</span></p>
-<img id="outimg" alt="Edited image"><button id="outClose" class="btn primary" style="width:100%"><span data-i18n="63">Close</span></button></div></div>
+<img id="outimg" alt="Edited image"><p id="dlStat" class="hint" hidden></p><button id="dlB2" class="btn" style="width:100%;margin-bottom:8px"><span data-i18n="108">Download</span></button>
+<button id="outClose" class="btn primary" style="width:100%"><span data-i18n="63">Close</span></button></div></div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -156,22 +225,33 @@ drawing=false,last=null,start=null,snap=null,hist=[],hi=0,pending=false,blurDirt
 function boxes(sigma,n){var w=Math.sqrt(12*sigma*sigma/n+1),wl=Math.floor(w);if(wl%2===0)wl--;if(wl<1)wl=1;var wu=wl+2;
  var m=Math.round((12*sigma*sigma-n*wl*wl-4*n*wl-3*n)/(-4*wl-4)),r=[];for(var i=0;i<n;i++)r.push(i<m?wl:wu);return r;}
 function pass(a,b,w,h,r,hor){
- var len=hor?w:h,lines=hor?h:w,step=hor?4:w*4,ls=hor?w*4:4,k=1/(r+r+1);
+ var len=hor?w:h,lines=hor?h:w,step=hor?4:w*4,ls=hor?w*4:4;
+ r=Math.max(1,Math.min(r,(len-1)>>1));var k=1/(r+r+1);
  for(var l=0;l<lines;l++){for(var c=0;c<4;c++){
-  var o=l*ls+c,sum=r*a[o],j;
-  for(j=0;j<r;j++)sum+=a[o+Math.min(j,len-1)*step];
-  for(var i=0;i<len;i++){sum+=a[o+Math.min(i+r,len-1)*step];b[o+i*step]=sum*k+0.5;sum-=a[o+Math.max(i-r,0)*step];}
+  var o=l*ls+c,ti=o,li=o,ri=o+r*step,fv=a[o],lv=a[o+(len-1)*step],val=(r+1)*fv,j;
+  for(j=0;j<r;j++)val+=a[o+j*step];
+  for(j=0;j<=r;j++){val+=a[ri]-fv;b[ti]=val*k+0.5;ri+=step;ti+=step;}
+  for(j=r+1;j<len-r;j++){val+=a[ri]-a[li];b[ti]=val*k+0.5;ri+=step;li+=step;ti+=step;}
+  for(j=len-r;j<len;j++){val+=lv-a[li];b[ti]=val*k+0.5;li+=step;ti+=step;}
  }}
 }
 function computeBlur(){
- var b=parseFloat(amt.value),w=cv.width,h=cv.height,a=new Uint8ClampedArray(orig.data);
+ var b=parseFloat(amt.value),w=cv.width,h=cv.height,a=null;
  val.textContent=b;
+ if(fx==='motion'||fx==='radial'){
+  var ar=(b<0.3)?new Uint8ClampedArray(orig.data):((fx==='motion')?motionBlur(w,h,b,fastBlur):radialBlur(w,h,b,fastBlur));
+  blurData=new ImageData(ar,w,h);blurDirty=false;return;
+ }
  if(fx==='blur'){
   var sigma=b*w/800;
-  if(sigma>=0.3){var t=new Uint8ClampedArray(a.length),bs=boxes(sigma,3);
-   for(var n=0;n<3;n++){var r=Math.max(1,(bs[n]-1)/2);pass(a,t,w,h,r,true);pass(t,a,w,h,r,false);}}
+  if(sigma>=0.3){
+   var f=Math.min(16,Math.max(fastBlur?3:1,Math.floor(sigma/3)));
+   if(f>1){a=smallBlur(w,h,f,sigma);}
+   else{a=new Uint8ClampedArray(orig.data);var t=new Uint8ClampedArray(a.length),bs=boxes(sigma,3);
+    for(var n=0;n<3;n++){var r=Math.max(1,(bs[n]-1)/2);pass(a,t,w,h,r,true);pass(t,a,w,h,r,false);}}
+  }
  }else{
-  var B=Math.max(1,Math.round(b*w/400)),o=orig.data;
+  a=new Uint8ClampedArray(orig.data);var B=Math.max(1,Math.round(b*w/400)),o=orig.data;
   if(B>1)for(var y=0;y<h;y+=B)for(var x=0;x<w;x+=B){
    var x2=Math.min(x+B,w),y2=Math.min(y+B,h),s0=0,s1=0,s2=0,c=0,i;
    for(var yy=y;yy<y2;yy++)for(var xx=x;xx<x2;xx++){i=(yy*w+xx)*4;s0+=o[i];s1+=o[i+1];s2+=o[i+2];c++;}
@@ -179,23 +259,25 @@ function computeBlur(){
    for(yy=y;yy<y2;yy++)for(xx=x;xx<x2;xx++){i=(yy*w+xx)*4;a[i]=s0;a[i+1]=s1;a[i+2]=s2;}
   }
  }
- blurData=new ImageData(a,w,h);blurDirty=false;
+ if(!a)a=new Uint8ClampedArray(orig.data);blurData=new ImageData(a,w,h);blurDirty=false;
 }
 function composite(forSave){
- var w=cv.width,h=cv.height,o=orig.data,b=blurData.data,d=outImg.data,N=w*h,m=null;
- if(mode!=='full')m=mctx.getImageData(0,0,w,h).data;
- var showTint=!forSave&&tint.checked&&mode!=='full';
- for(var p=0,i=0;p<N;p++,i+=4){
-  var wb=1,a=0;
-  if(m){a=m[i+3]/255;wb=(mode==='paint')?a:1-a;}
-  var r=o[i]+(b[i]-o[i])*wb,g=o[i+1]+(b[i+1]-o[i+1])*wb,bl=o[i+2]+(b[i+2]-o[i+2])*wb;
-  if(showTint&&a>0){var tt=0.35*a;r=r*(1-tt)+255*tt;g=g*(1-tt)+60*tt;bl=bl*(1-tt)+60*tt;}
-  d[i]=r;d[i+1]=g;d[i+2]=bl;d[i+3]=o[i+3];
+ var w=cv.width,h=cv.height,N=w*h,P=getPost();
+ if(mode==='full'&&!getAdj()&&!P){ctx.putImageData(blurData,0,0);}
+ else{
+  var m=(mode!=='full')?getMask(w,h):null,tc=tint.checked,od=orig.data,dd=outImg.data;
+  if(forSave)tint.checked=false;
+  mixArrays(od,blurData.data,m,dd,N,{w:w,u0:0,v0:0,du:1/w,dv:1/h});
+  tint.checked=tc;
+  if(P&&P.sh)sharpenArr(dd,w,h,P.sh);
+  for(var i=3;i<dd.length;i+=4)dd[i]=od[i];
+  ctx.putImageData(outImg,0,0);
  }
- ctx.putImageData(outImg,0,0);
+ if(cmpOn&&!forSave)ctx.putImageData(orig,0,0,0,0,Math.max(0,Math.round(cmpX*w)),h);
 }
 var wm={src:'text',color:'#fff',logo:null};
 function drawWM(fs){
+ if(!fs){drawGrid(ctx);drawRuler(ctx);drawCrop(ctx);drawCompare(ctx);}
  if(!orig||!$('wmOn').checked)return;
  var w=cv.width,h=cv.height,sz=parseFloat($('wmSz').value),fp=w*sz/100,iw,ih,t=$('wmTxt').value,ang=parseFloat($('wmRot').value)*Math.PI/180;
  ctx.save();ctx.globalAlpha=parseFloat($('wmOp').value)/100;
@@ -222,7 +304,14 @@ function drawWM(fs){
  }
  ctx.restore();
 }
-function render(){pending=false;if(!orig||comparing)return;if(blurDirty)computeBlur();composite(false);drawWM();}
+function render(){
+ pending=false;if(!orig||comparing)return;
+ var all=dirtyAll,rw=drw;dirtyAll=false;drw=null;
+ if(blurDirty){computeBlur();bdirty=true;all=true;}
+ if(hqOn()){hqRender(all,rw);return;}
+ if(hqShown){vc.style.display='none';cv.style.opacity='';hqShown=false;}
+ composite(false);drawWM();
+}
 ['wmOn','wmTxt','wmSz','wmOp','wmPos','wmRot'].forEach(function(id){
  var f=function(){$('wmSzv').textContent=$('wmSz').value;$('wmOpv').textContent=$('wmOp').value+'%';$('wmRotv').textContent=$('wmRot').value+'°';queue();};
  $(id).addEventListener('input',f);$(id).addEventListener('change',f);
@@ -242,53 +331,64 @@ $('wmFile').addEventListener('change',function(){
  fr.onload=function(){var i=new Image();i.onload=function(){wm.logo=i;$('wmOn').checked=true;queue();};i.src=fr.result;};
  fr.readAsDataURL(f);
 });
-function queue(){if(!pending){pending=true;requestAnimationFrame(render);}}
+function queue(){dirtyAll=true;if(!pending){pending=true;requestAnimationFrame(render);}}
 
-function radius(){return parseFloat(bsz.value)*cv.width/600;}
-function stamp(x,y){
+function radius(){return parseFloat(bsz.value)*cv.width/600*(focus?fit/fz.s:1);}
+function stamp(x,y){dw(x,y,radius());
  var r=radius(),inner=r*Math.min(0.99,1-parseFloat(soft.value)/100),g=mctx.createRadialGradient(x,y,inner,x,y,r);
  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');
  mctx.globalCompositeOperation=erase?'destination-out':'source-over';
- mctx.fillStyle=g;mctx.beginPath();mctx.arc(x,y,r,0,Math.PI*2);mctx.fill();
+ var cl=rClip();mctx.fillStyle=g;mctx.beginPath();mctx.arc(x,y,r,0,Math.PI*2);mctx.fill();if(cl)mctx.restore();
 }
 function pos(e){var rc=cv.getBoundingClientRect();return{x:(e.clientX-rc.left)*cv.width/rc.width,y:(e.clientY-rc.top)*cv.height/rc.height};}
 function stroke(p){
  if(!last)stamp(p.x,p.y);
  else{var dx=p.x-last.x,dy=p.y-last.y,n=Math.ceil(Math.sqrt(dx*dx+dy*dy)/Math.max(2,radius()/4));
   for(var i=1;i<=n;i++)stamp(last.x+dx*i/n,last.y+dy*i/n);}
- last=p;queue();
+ last=p;queueP();
 }
-function shape(p){
+function shape(p){maskVer++;
  mctx.putImageData(snap,0,0);
  mctx.globalCompositeOperation=erase?'destination-out':'source-over';mctx.fillStyle='#fff';
  var x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
+ var cl=rClip();
  if(tool==='rect')mctx.fillRect(x,y,w,h);
  else{mctx.beginPath();mctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);mctx.fill();}
+ if(cl)mctx.restore();
  queue();
 }
 function pushHist(){
  hist.length=hi+1;hist.push(mctx.getImageData(0,0,mc.width,mc.height));
  if(hist.length>12)hist.shift();hi=hist.length-1;updHist();
 }
-function updHist(){undoB.disabled=hi<=0;redoB.disabled=hi>=hist.length-1;}
-function goHist(n){hi=n;mctx.globalCompositeOperation='source-over';mctx.putImageData(hist[hi],0,0);updHist();queue();}
+function updHist(){undoB.disabled=hi<=0;redoB.disabled=hi>=hist.length-1;var fu=$('fUndo');if(fu){fu.disabled=undoB.disabled;$('fRedo').disabled=redoB.disabled;}}
+function goHist(n){maskVer++;hi=n;mctx.globalCompositeOperation='source-over';mctx.putImageData(hist[hi],0,0);updHist();queue();}
 function canPaint(){return orig&&mode!=='full'&&tool!=='move';}
-function setTouch(){cv.style.touchAction=(!wmMove&&(mode==='full'||tool==='move'))?'':'none';}
+function setTouch(){cv.style.touchAction=(!wmMove&&!rEdit()&&!cOn&&!cmpOn&&(mode==='full'||tool==='move'))?'':'none';}
 
 cv.addEventListener('pointerdown',function(e){
+ if(cmpOn&&cmpHit(pos(e))){cmDown(e);return;}
+ if(cOn){cDown(e);return;}
+ if(rEdit()){rDown(e);return;}
  if(wmMove&&orig){startDrag(e);return;}
- if(!canPaint())return;
- drawing=true;last=null;start=pos(e);try{cv.setPointerCapture(e.pointerId);}catch(x){}
+ if(!canPaint()||e.isPrimary===false)return;
+ drawing=true;last=null;start=pos(e);rs=rSide(start);try{cv.setPointerCapture(e.pointerId);}catch(x){}
  if(tool==='brush')stroke(start);else snap=mctx.getImageData(0,0,mc.width,mc.height);
  e.preventDefault();
 });
 cv.addEventListener('pointermove',function(e){
+ if(cmg){cmMove(e);return;}
+ if(cg){cMove(e);return;}
+ if(rg){rMove(e);return;}
  if(wmDrag){moveDrag(e);return;}
- if(!drawing)return;
+ if(!drawing||e.isPrimary===false)return;
  if(tool==='brush')stroke(pos(e));else shape(pos(e));
  e.preventDefault();
 });
 function stop(e){
+ if(e&&cg)cg=null;
+ if(e&&cmg)cmg=null;
+ if(e&&rps[e.pointerId])rUp(e);
  if(e&&ptrs[e.pointerId]){delete ptrs[e.pointerId];var k=Object.keys(ptrs);if(k.length)rebase(ptrs[k[0]]);else wmDrag=false;}
  else if(!Object.keys(ptrs).length)wmDrag=false;
  if(drawing){drawing=false;last=null;pushHist();}
@@ -309,7 +409,7 @@ document.querySelectorAll('[data-tool]').forEach(function(x){x.addEventListener(
 });});
 $('tPaint').addEventListener('click',function(){erase=false;$('tPaint').classList.add('on');$('tErase').classList.remove('on');});
 $('tErase').addEventListener('click',function(){erase=true;$('tErase').classList.add('on');$('tPaint').classList.remove('on');});
-$('tClear').addEventListener('click',function(){if(mctx){mctx.globalCompositeOperation='source-over';mctx.clearRect(0,0,mc.width,mc.height);pushHist();queue();}});
+$('tClear').addEventListener('click',function(){maskVer++;if(mctx){mctx.globalCompositeOperation='source-over';mctx.clearRect(0,0,mc.width,mc.height);pushHist();queue();}});
 undoB.addEventListener('click',function(){if(hi>0)goHist(hi-1);});
 redoB.addEventListener('click',function(){if(hi<hist.length-1)goHist(hi+1);});
 bsz.addEventListener('input',function(){$('bval').textContent=bsz.value;});
@@ -335,7 +435,7 @@ file.addEventListener('change',function(){
    var sc=Math.min(1,1600/Math.max(i.width,i.height));
    cv.width=Math.max(1,Math.round(i.width*sc));cv.height=Math.max(1,Math.round(i.height*sc));
    ctx.drawImage(i,0,0,cv.width,cv.height);
-   orig=ctx.getImageData(0,0,cv.width,cv.height);outImg=new ImageData(cv.width,cv.height);
+   orig=ctx.getImageData(0,0,cv.width,cv.height);outImg=new ImageData(cv.width,cv.height);fullImg=i;rInit();
    mc=document.createElement('canvas');mc.width=cv.width;mc.height=cv.height;mctx=mc.getContext('2d');
    hist=[mctx.getImageData(0,0,mc.width,mc.height)];hi=0;updHist();
    cv.hidden=false;empty.hidden=true;out.hidden=true;
@@ -395,19 +495,516 @@ function xform(k){
   x.drawImage(src,0,0);return c;
  }
  var t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(orig,0,0);
- var no=go(t),nm=go(mc);
+ var no=go(t),nm=go(mc);if(fullImg)fullImg=rotInto(fullImg,k,(k==='f')?fullImg.width:fullImg.height,(k==='f')?fullImg.height:fullImg.width);
  cv.width=nw;cv.height=nh;
  orig=no.getContext('2d').getImageData(0,0,nw,nh);outImg=new ImageData(nw,nh);
  mc=nm;mctx=mc.getContext('2d');
- hist=[mctx.getImageData(0,0,nw,nh)];hi=0;updHist();
+ hist=[mctx.getImageData(0,0,nw,nh)];hi=0;updHist();rInit();
  blurDirty=true;queue();
 }
 document.querySelectorAll('[data-xf]').forEach(function(x){x.addEventListener('click',function(){xform(x.dataset.xf);});});
-amt.addEventListener('input',function(){blurDirty=true;queue();});
+var fullImg=null,bc=null,bctx=null,bdirty=true,hqShown=false,dirtyAll=true,drw=null,DPR=Math.min(window.devicePixelRatio||1,2),
+ vc=$('vc'),vctx=vc.getContext('2d'),T1=document.createElement('canvas'),T2=document.createElement('canvas'),T3=document.createElement('canvas'),
+ c1=T1.getContext('2d',{willReadFrequently:true}),c2=T2.getContext('2d',{willReadFrequently:true}),c3=T3.getContext('2d',{willReadFrequently:true});
+var rOn=false,rLock=false,rls=[],ri=0,rs=[],rps={},rg=null,rCol='auto',rOpa=1;
+function mkR(i){return {x:cv.width/2,y:cv.height/2+(i||0)*cv.height*0.12,a:0,len:cv.width*0.6,wd:3};}
+function R(){return rls[ri]||(rls[0]=mkR(0));}
+function rEdit(){return rOn&&!rLock&&!!orig;}
+function rebuildChips(){
+ var box=$('rChips');if(!box)return;box.innerHTML='';
+ rls.forEach(function(r,i){var bt=document.createElement('button');bt.className='chip'+(i===ri?' on':'');bt.textContent=String(i+1);
+  bt.addEventListener('click',function(){ri=i;rebuildChips();syncR();queue();});box.appendChild(bt);});
+ $('rAdd').disabled=!rOn||rls.length>=6;$('rDel').disabled=!rOn||rls.length<=1;
+}
+function rInit(){rls=[mkR(0)];ri=0;rebuildChips();syncR();}
+function syncR(){
+ var r=R(),d=Math.round((((r.a*180/Math.PI)%180)+180)%180*10)/10,f=$('rNum');
+ $('rSz').value=Math.round(r.len/cv.width*100);$('rSzv').textContent=$('rSz').value;
+ $('rWd').value=r.wd;$('rWdv').textContent=r.wd;
+ $('rAng').value=Math.round(d);$('rAngv').textContent=d+'\u00b0';
+ if(document.activeElement!==f)f.value=d;
+}
+function sideOf(r,p){return ((p.x-r.x)*(-Math.sin(r.a))+(p.y-r.y)*Math.cos(r.a))>=0?1:-1;}
+function rSide(p){return rls.map(function(r){return sideOf(r,p);});}
+function rClip(){
+ if(!rOn||!orig)return false;
+ var L=(cv.width+cv.height)*4;mctx.save();
+ rls.forEach(function(r,i){
+  var s=rs[i]||1,u=[Math.cos(r.a),Math.sin(r.a)],n=[-u[1],u[0]],o=s*cv.width*r.wd/200,cx=r.x+n[0]*o,cy=r.y+n[1]*o;
+  mctx.beginPath();mctx.moveTo(cx-u[0]*L,cy-u[1]*L);mctx.lineTo(cx+u[0]*L,cy+u[1]*L);
+  mctx.lineTo(cx+u[0]*L+n[0]*s*L,cy+u[1]*L+n[1]*s*L);mctx.lineTo(cx-u[0]*L+n[0]*s*L,cy-u[1]*L+n[1]*s*L);
+  mctx.closePath();mctx.clip();
+ });
+ return true;
+}
+function hexRGB(h){var n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255];}
+function drawRuler(g){
+ if(!rOn||!orig)return;
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),big=(cv.width+cv.height)*3,
+  c=rCol==='auto'?(rLock?'#2563eb':'#f59e0b'):rCol,rgb=hexRGB(c),lum=0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2],halo=lum>140?'rgba(0,0,0,.85)':'rgba(255,255,255,.9)',many=rls.length>1;
+ rls.forEach(function(r,idx){
+  var act=many&&idx===ri,T=cv.width*r.wd/100,L=r.len,bw=act?1.6:1;
+  g.save();g.translate(r.x,r.y);g.rotate(r.a);g.shadowColor='transparent';g.globalAlpha=rOpa*((!many||act)?1:0.75);
+  function edges(){g.beginPath();g.moveTo(-big,-T/2);g.lineTo(big,-T/2);g.moveTo(-big,T/2);g.lineTo(big,T/2);g.stroke();}
+  g.setLineDash([10*k,7*k]);g.lineWidth=3.4*k*bw;g.strokeStyle=halo;edges();g.lineWidth=1.4*k*bw;g.strokeStyle=c;edges();g.setLineDash([]);
+  g.fillStyle='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(rLock?0.45:0.28)+')';g.fillRect(-L/2,-T/2,L,T);
+  g.lineWidth=3.6*k*bw;g.strokeStyle=halo;g.strokeRect(-L/2,-T/2,L,T);g.lineWidth=1.8*k*bw;g.strokeStyle=c;g.strokeRect(-L/2,-T/2,L,T);
+  g.beginPath();for(var i=0;i<=20;i++){var x=-L/2+i*L/20,h=(i%5===0)?T*0.55:T*0.3;g.moveTo(x,-T/2);g.lineTo(x,-T/2+h);}
+  g.lineWidth=2.6*k;g.strokeStyle=halo;g.stroke();g.lineWidth=1.2*k;g.strokeStyle=c;g.stroke();
+  if(many){g.font='bold '+(17*k)+'px sans-serif';g.textBaseline='bottom';g.textAlign='left';g.lineWidth=3.5*k;g.strokeStyle=halo;g.strokeText(String(idx+1),-L/2,-T/2-3*k);g.fillStyle=c;g.fillText(String(idx+1),-L/2,-T/2-3*k);}
+  g.restore();
+ });
+}
+function rHit(p){
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),m=24*k;
+ for(var i=rls.length-1;i>=0;i--){var r=rls[i],dx=p.x-r.x,dy=p.y-r.y,c=Math.cos(r.a),s=Math.sin(r.a),lx=dx*c+dy*s,ly=-dx*s+dy*c;
+  if(Math.abs(lx)<=r.len/2+m&&Math.abs(ly)<=cv.width*r.wd/200+m)return i;}
+ return -1;
+}
+function rDown(e){
+ var p=pos(e);rps[e.pointerId]=p;try{cv.setPointerCapture(e.pointerId);}catch(x){}
+ var k=Object.keys(rps);
+ if(k.length===1){var h=rHit(p);if(h>=0&&h!==ri){ri=h;rebuildChips();syncR();}}
+ var r=R();
+ if(k.length>=2){var a=rps[k[0]],b=rps[k[1]];rg={m:'two',d:Math.hypot(a.x-b.x,a.y-b.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:r.x,y:r.y,a:r.a,len:r.len};}
+ else{rg={m:'one',dx:r.x-p.x,dy:r.y-p.y};}
+ e.preventDefault();
+}
+function rMove(e){
+ if(!rps[e.pointerId]||!rg)return;
+ rps[e.pointerId]=pos(e);var k=Object.keys(rps),r=R();
+ if(rg.m==='two'&&k.length>=2){
+  var a=rps[k[0]],b=rps[k[1]],d=Math.hypot(a.x-b.x,a.y-b.y)||1,ang=Math.atan2(b.y-a.y,b.x-a.x);
+  r.len=Math.max(cv.width*0.1,Math.min(cv.width*3,rg.len*d/rg.d));r.a=rg.a+(ang-rg.ang);
+  r.x=rg.x+(a.x+b.x)/2-rg.mx;r.y=rg.y+(a.y+b.y)/2-rg.my;
+ }else if(rg.m==='one'){var p=rps[k[0]];r.x=p.x+rg.dx;r.y=p.y+rg.dy;}
+ syncR();queue();e.preventDefault();
+}
+function rUp(e){
+ delete rps[e.pointerId];var k=Object.keys(rps),r=R();
+ if(!k.length)rg=null;else{var p=rps[k[0]];rg={m:'one',dx:r.x-p.x,dy:r.y-p.y};}
+}
+function syncRB(){
+ ['rTog','fRuler'].forEach(function(id){$(id).classList.toggle('on',rOn);});
+ ['rLockB','fRLock'].forEach(function(id){$(id).classList.toggle('on',rLock);$(id).disabled=!rOn;});
+ rebuildChips();
+}
+function setRuler(v){rOn=v;if(!v)rLock=false;rg=null;rps={};syncRB();setTouch();queue();}
+function setRLock(v){
+ rLock=v;rg=null;rps={};
+ if(v){if(mode==='full')document.querySelector('[data-mode=paint]').click();if(tool==='move')document.querySelector('[data-tool=brush]').click();}
+ syncRB();setTouch();queue();
+}
+['rTog','fRuler'].forEach(function(id){$(id).addEventListener('click',function(){setRuler(!rOn);});});
+['rLockB','fRLock'].forEach(function(id){$(id).addEventListener('click',function(){setRLock(!rLock);});});
+$('rAdd').addEventListener('click',function(){if(rls.length<6){rls.push(mkR(rls.length));ri=rls.length-1;rebuildChips();syncR();queue();}});
+$('rDel').addEventListener('click',function(){if(rls.length>1){rls.splice(ri,1);ri=Math.min(ri,rls.length-1);rebuildChips();syncR();queue();}});
+$('rSz').addEventListener('input',function(){R().len=this.value/100*cv.width;$('rSzv').textContent=this.value;queue();});
+$('rWd').addEventListener('input',function(){R().wd=+this.value;$('rWdv').textContent=this.value;queue();});
+$('rAng').addEventListener('input',function(){R().a=this.value*Math.PI/180;syncR();queue();});
+$('rNum').addEventListener('input',function(){
+ var v=parseFloat(this.value);if(isNaN(v))return;
+ v=Math.max(0,Math.min(180,v));R().a=v*Math.PI/180;
+ $('rAng').value=Math.round(v);$('rAngv').textContent=(Math.round(v*10)/10)+'\u00b0';queue();
+});
+$('rNum').addEventListener('change',function(){var v=parseFloat(this.value);if(isNaN(v))v=0;this.value=Math.max(0,Math.min(180,v));});
+$('rNum').addEventListener('keydown',function(e){if(e.key==='Enter')this.blur();});
+document.querySelectorAll('[data-rc]').forEach(function(x){x.addEventListener('click',function(){
+ rCol=x.dataset.rc;document.querySelectorAll('[data-rc]').forEach(function(y){y.classList.toggle('on',y===x);});queue();
+});});
+$('rOp').addEventListener('input',function(){rOpa=this.value/100;$('rOpv').textContent=this.value+'%';queue();});
+var gCol='auto',gN=3;
+document.querySelectorAll('[data-gc]').forEach(function(x){x.addEventListener('click',function(){
+ gCol=x.dataset.gc;document.querySelectorAll('[data-gc]').forEach(function(y){y.classList.toggle('on',y===x);});queue();
+});});
+$('gDiv').addEventListener('input',function(){gN=+this.value;$('gDivv').textContent=this.value;queue();});
+var oc=null,ocFor=null,dc=document.createElement('canvas'),dcx=dc.getContext('2d',{willReadFrequently:true}),uc=document.createElement('canvas'),ucx=uc.getContext('2d',{willReadFrequently:true}),fastBlur=false,fastTmr=null;
+function smallBlur(w,h,f,sigma){
+ if(ocFor!==orig||!oc||oc.width!==w||oc.height!==h){oc=document.createElement('canvas');oc.width=w;oc.height=h;oc.getContext('2d').putImageData(orig,0,0);ocFor=orig;}
+ var dw=Math.max(1,Math.round(w/f)),dh=Math.max(1,Math.round(h/f));
+ dc.width=dw;dc.height=dh;dcx.imageSmoothingQuality='high';dcx.drawImage(oc,0,0,dw,dh);
+ var d=dcx.getImageData(0,0,dw,dh),a=d.data,t=new Uint8ClampedArray(a.length),bs=boxes(Math.max(0.5,sigma*dw/w),3);
+ for(var n=0;n<3;n++){var r=Math.max(1,(bs[n]-1)/2);pass(a,t,dw,dh,r,true);pass(t,a,dw,dh,r,false);}
+ dcx.putImageData(d,0,0);
+ uc.width=w;uc.height=h;ucx.imageSmoothingEnabled=true;ucx.imageSmoothingQuality='high';ucx.drawImage(dc,0,0,w,h);
+ return ucx.getImageData(0,0,w,h).data;
+}
+var cOn=false,cr={x:0,y:0,w:0,h:0},cAsp=0,cg=null,gridOn=false,fmtK='png',lastEC=null;
+function ovOn(){return rOn||cOn||gridOn||cmpOn;}
+function cClamp(){
+ var W=cv.width,H=cv.height,m=20;cr.w=Math.max(m,Math.min(cr.w,W));cr.h=Math.max(m,Math.min(cr.h,H));
+ if(cAsp){if(cr.w/cr.h>cAsp)cr.w=cr.h*cAsp;else cr.h=cr.w/cAsp;if(cr.w>W){cr.w=W;cr.h=W/cAsp;}if(cr.h>H){cr.h=H;cr.w=H*cAsp;}}
+ cr.x=Math.max(0,Math.min(cr.x,W-cr.w));cr.y=Math.max(0,Math.min(cr.y,H-cr.h));
+}
+function cFit(){var cx=cr.x+cr.w/2,cy=cr.y+cr.h/2,w=cr.w,h=cr.h;if(w/h>cAsp)w=h*cAsp;else h=w/cAsp;cr={x:cx-w/2,y:cy-h/2,w:w,h:h};cClamp();}
+function cInit(){var w=cv.width,h=cv.height;cr={x:w*0.1,y:h*0.1,w:w*0.8,h:h*0.8};if(cAsp)cFit();}
+function cHit(p){
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),r=30*k,x0=cr.x,y0=cr.y,x1=cr.x+cr.w,y1=cr.y+cr.h,
+  nl=Math.abs(p.x-x0)<r,nr=Math.abs(p.x-x1)<r,nt=Math.abs(p.y-y0)<r,nb=Math.abs(p.y-y1)<r,inx=p.x>x0-r&&p.x<x1+r,iny=p.y>y0-r&&p.y<y1+r;
+ if(nl&&nt)return 'tl';if(nr&&nt)return 'tr';if(nl&&nb)return 'bl';if(nr&&nb)return 'br';
+ if(nt&&inx)return 't';if(nb&&inx)return 'b';if(nl&&iny)return 'l';if(nr&&iny)return 'r';
+ if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1)return 'move';return null;
+}
+function cDown(e){
+ var p=pos(e),h=cHit(p);if(!h)return;
+ try{cv.setPointerCapture(e.pointerId);}catch(x){}
+ cg={h:h,px:p.x,py:p.y,r:{x:cr.x,y:cr.y,w:cr.w,h:cr.h}};e.preventDefault();
+}
+function cMove(e){
+ var p=pos(e),r=cg.r,W=cv.width,H=cv.height,h=cg.h,m=20;
+ if(h==='move'){cr.x=r.x+p.x-cg.px;cr.y=r.y+p.y-cg.py;cr.w=r.w;cr.h=r.h;cClamp();}
+ else{
+  var L=r.x,R=r.x+r.w,T=r.y,B=r.y+r.h,hl=h.indexOf('l')>-1,hr=h.indexOf('r')>-1,ht=h.indexOf('t')>-1,hb=h.indexOf('b')>-1;
+  if(hl)L=Math.max(0,Math.min(p.x,R-m));if(hr)R=Math.min(W,Math.max(p.x,L+m));
+  if(ht)T=Math.max(0,Math.min(p.y,B-m));if(hb)B=Math.min(H,Math.max(p.y,T+m));
+  if(cAsp){
+   var w=R-L,hh=B-T;
+   if((hl||hr)&&(ht||hb)){if(w/hh>cAsp){w=hh*cAsp;if(hl)L=R-w;else R=L+w;}else{hh=w/cAsp;if(ht)T=B-hh;else B=T+hh;}}
+   else if(hl||hr){hh=w/cAsp;var cy=r.y+r.h/2;T=cy-hh/2;B=T+hh;}
+   else{w=hh*cAsp;var cx=r.x+r.w/2;L=cx-w/2;R=L+w;}
+  }
+  cr={x:L,y:T,w:R-L,h:B-T};cClamp();
+ }
+ queue();e.preventDefault();
+}
+function drawCrop(g){
+ if(!cOn)return;
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),W=cv.width,H=cv.height,x=cr.x,y=cr.y,w=cr.w,h=cr.h,s=7*k;
+ g.save();g.shadowColor='transparent';g.globalAlpha=1;
+ g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.rect(0,0,W,H);g.rect(x,y,w,h);g.fill('evenodd');
+ g.strokeStyle='#fff';g.lineWidth=1.6*k;g.strokeRect(x,y,w,h);
+ g.lineWidth=0.8*k;g.globalAlpha=0.6;g.beginPath();
+ for(var i=1;i<3;i++){g.moveTo(x+w*i/3,y);g.lineTo(x+w*i/3,y+h);g.moveTo(x,y+h*i/3);g.lineTo(x+w,y+h*i/3);}g.stroke();
+ g.globalAlpha=1;g.fillStyle='#fff';
+ [[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y],[x+w/2,y+h],[x,y+h/2],[x+w,y+h/2]].forEach(function(c){g.fillRect(c[0]-s,c[1]-s,2*s,2*s);});
+ g.restore();
+}
+function drawGrid(g){
+ if(!gridOn||!orig)return;
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),W=cv.width,H=cv.height,c=gCol==='auto'?'#ffffff':gCol,rgb=hexRGB(c),lum=0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2],halo=lum>140?'rgba(0,0,0,.6)':'rgba(255,255,255,.7)';
+ g.save();g.shadowColor='transparent';g.globalAlpha=1;
+ [[halo,2.6],[c,1]].forEach(function(s){
+  g.strokeStyle=s[0];g.lineWidth=s[1]*k;g.beginPath();
+  for(var i=1;i<gN;i++){g.moveTo(W*i/gN,0);g.lineTo(W*i/gN,H);g.moveTo(0,H*i/gN);g.lineTo(W,H*i/gN);}g.stroke();
+ });
+ g.restore();
+}
+function setCrop(v){cOn=v;cg=null;$('cropTools').hidden=!v;$('cropB').classList.toggle('on',v);if(v)cInit();setTouch();queue();}
+function cApply(){
+ var x=Math.round(cr.x),y=Math.round(cr.y),w=Math.max(1,Math.round(cr.w)),h=Math.max(1,Math.round(cr.h)),kf=fullImg?fullImg.width/cv.width:1;
+ var t=document.createElement('canvas');t.width=cv.width;t.height=cv.height;t.getContext('2d').putImageData(orig,0,0);
+ var nc=document.createElement('canvas');nc.width=w;nc.height=h;nc.getContext('2d').drawImage(t,x,y,w,h,0,0,w,h);
+ var nm=document.createElement('canvas');nm.width=w;nm.height=h;nm.getContext('2d').drawImage(mc,x,y,w,h,0,0,w,h);
+ if(fullImg){var fc=document.createElement('canvas');fc.width=Math.round(w*kf);fc.height=Math.round(h*kf);fc.getContext('2d').drawImage(fullImg,x*kf,y*kf,w*kf,h*kf,0,0,fc.width,fc.height);fullImg=fc;}
+ cv.width=w;cv.height=h;orig=nc.getContext('2d').getImageData(0,0,w,h);outImg=new ImageData(w,h);
+ mc=nm;mctx=mc.getContext('2d');hist=[mctx.getImageData(0,0,w,h)];hi=0;updHist();bc=null;
+ rInit();setCrop(false);blurDirty=true;queue();
+}
+$('cropB').addEventListener('click',function(){setCrop(!cOn);});
+$('cropOk').addEventListener('click',function(){if(cOn)cApply();});
+$('cropNo').addEventListener('click',function(){setCrop(false);});
+document.querySelectorAll('[data-ca]').forEach(function(x){x.addEventListener('click',function(){
+ cAsp=+x.dataset.ca;document.querySelectorAll('[data-ca]').forEach(function(y){y.classList.toggle('on',y===x);});
+ if(cOn){if(cAsp)cFit();queue();}
+});});
+$('gridOn').addEventListener('change',function(){gridOn=this.checked;queue();});
+document.querySelectorAll('[data-fmt]').forEach(function(x){x.addEventListener('click',function(){
+ fmtK=x.dataset.fmt;document.querySelectorAll('[data-fmt]').forEach(function(y){y.classList.toggle('on',y===x);});$('qField').hidden=(fmtK==='png');
+});});
+$('oq').addEventListener('input',function(){$('oqv').textContent=this.value+'%';});
+function exportFull(mime,q){
+ var fw=fullImg.width,fh=fullImg.height,sc=Math.min(1,6000/Math.max(fw,fh)),W=Math.round(fw*sc),H=Math.round(fh*sc),
+  zero=(+amt.value<0.3),kf=fw/cv.width,ks=W/cv.width,tc=tint.checked;
+ fastBlur=false;computeBlur();
+ if(!bc||bc.width!==cv.width||bc.height!==cv.height){bc=document.createElement('canvas');bc.width=cv.width;bc.height=cv.height;bctx=bc.getContext('2d');}
+ bctx.putImageData(blurData,0,0);bdirty=false;
+ var big=document.createElement('canvas');big.width=W;big.height=H;var bx=big.getContext('2d'),BH=Math.max(64,Math.floor(2000000/W));
+ tint.checked=false;
+ var PE=getPost();
+ for(var y=0;y<H;y+=BH){
+  var h=Math.min(BH,H-y),y0=Math.max(0,y-1),y1=Math.min(H,y+h+1),hh=y1-y0,wy=y0/ks,wh=hh/ks,m=null;
+  T1.width=W;T1.height=hh;T2.width=W;T2.height=hh;
+  c1.imageSmoothingQuality='high';c1.drawImage(fullImg,0,wy*kf,fw,wh*kf,0,0,W,hh);
+  if(!zero){c2.imageSmoothingEnabled=(fx!=='pixel');c2.drawImage(bc,0,wy,cv.width,wh,0,0,W,hh);}
+  if(mode!=='full'){T3.width=W;T3.height=hh;c3.drawImage(mc,0,wy,cv.width,wh,0,0,W,hh);m=c3.getImageData(0,0,W,hh).data;}
+  var od=c1.getImageData(0,0,W,hh).data,out=bx.createImageData(W,hh);
+  mixArrays(od,zero?od:c2.getImageData(0,0,W,hh).data,m,out.data,W*hh,{w:W,u0:0,v0:y0/H,du:1/W,dv:1/H});
+  if(PE&&PE.sh)sharpenArr(out.data,W,hh,PE.sh);
+  bx.putImageData(out,0,y0,0,y-y0,W,h);
+ }
+ tint.checked=tc;
+ if($('wmOn').checked){var sv=ctx;ctx=bx;bx.save();bx.setTransform(ks,0,0,ks,0,0);drawWM(true);bx.restore();ctx=sv;}
+ return big;
+}
+function exportCanvas(){
+ var mime=fmtK==='png'?'image/png':(fmtK==='jpg'?'image/jpeg':'image/webp'),q=(+$('oq').value)/100,ext=fmtK;
+ if(upK===0&&fullImg)return {c:exportFull(mime,q),mime:mime,q:q,ext:ext};
+ var w=cv.width,h=cv.height,k=upK===0?1:Math.max(1,Math.min(upK,4096/Math.max(w,h))),c=document.createElement('canvas');
+ c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext('2d');
+ if(mime!=='image/png'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(cv,0,0,c.width,c.height);
+ return {c:c,mime:mime,q:q,ext:ext};
+}
+function exportURL(){var ec=exportCanvas();lastEC=ec;return ec.c.toDataURL(ec.mime,ec.q);}
+function freshEC(){
+ if(!orig)return null;
+ if(blurDirty)computeBlur();
+ composite(true);drawWM(true);var ec=exportCanvas();composite(false);drawWM();return ec;
+}
+async function saveBlob(bl,name){
+ var c=window.claude;
+ if(c&&c.use){
+  try{var d=await c.use('downloads');if(d){await d.save({filename:name,data:bl});return 'ok';}}
+  catch(e){if(e&&e.code==='declined')return 'declined';}
+  return 'fail';
+ }
+ try{var u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},60000);return 'ok';}
+ catch(e2){return 'fail';}
+}
+async function doDownload(useLast){
+ var st=$('dlStat'),btns=[$('dlB'),$('dlB2')],ec=(useLast&&lastEC)?lastEC:freshEC();
+ if(!ec)return;
+ st.hidden=false;st.textContent=window.T(109);btns.forEach(function(x){x.disabled=true;});
+ await new Promise(function(r){setTimeout(r,30);});
+ var res='fail';
+ try{
+  var bl=await new Promise(function(r){ec.c.toBlob(r,ec.mime,ec.q);});
+  if(bl){
+   var ext=bl.type==='image/png'?'png':(bl.type==='image/jpeg'?'jpg':(bl.type==='image/webp'?'webp':ec.ext)),d=new Date(),p=function(n){return String(n).padStart(2,'0');},
+    name='image-studio-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext;
+   res=await saveBlob(bl,name);
+  }
+ }catch(err){res='fail';}
+ if(res==='fail'){st.hidden=false;st.textContent=window.T(110);}else{st.hidden=true;}
+ btns.forEach(function(x){x.disabled=!orig;});
+}
+$('dlB').addEventListener('click',function(){doDownload(false);});
+$('dlB2').addEventListener('click',function(){doDownload(true);});
+function clearPre(){document.querySelectorAll('[data-pre]').forEach(function(y){y.classList.remove('on');});}
+document.querySelectorAll('[data-fmt],[data-up]').forEach(function(x){x.addEventListener('click',clearPre);});
+$('oq').addEventListener('input',clearPre);
+document.querySelectorAll('[data-pre]').forEach(function(x){x.addEventListener('click',function(){
+ var k=x.dataset.pre,f=(k==='premium')?'png':(k==='std'?'jpg':'webp'),q=(k==='std')?92:80,u=(k==='small')?1:0;
+ fmtK=f;document.querySelectorAll('[data-fmt]').forEach(function(y){y.classList.toggle('on',y.dataset.fmt===f);});$('qField').hidden=(f==='png');
+ $('oq').value=q;$('oqv').textContent=q+'%';upK=u;document.querySelectorAll('[data-up]').forEach(function(y){y.classList.toggle('on',+y.dataset.up===u);});
+ document.querySelectorAll('[data-pre]').forEach(function(y){y.classList.toggle('on',y===x);});
+});});
+function ensureOC(w,h){if(ocFor!==orig||!oc||oc.width!==w||oc.height!==h){oc=document.createElement('canvas');oc.width=w;oc.height=h;oc.getContext('2d').putImageData(orig,0,0);ocFor=orig;}}
+function motionBlur(w,h,b,fast){
+ var ang=(+$('mAng').value)*Math.PI/180,s=fast?0.5:1,len=Math.max(1,b*w/150*s),r=Math.max(1,Math.round(len/2)),D=Math.ceil(Math.hypot(w,h)*s)+2*r+4;
+ ensureOC(w,h);
+ var rc=document.createElement('canvas');rc.width=D;rc.height=D;var x=rc.getContext('2d',{willReadFrequently:true});
+ x.translate(D/2,D/2);x.rotate(-ang);x.scale(s,s);x.drawImage(oc,-w/2,-h/2);
+ var a=x.getImageData(0,0,D,D).data,t=new Uint8ClampedArray(a.length),n=a.length,i;
+ for(i=0;i<n;i+=4){var al=a[i+3];if(al<255){var f=al/255;a[i]*=f;a[i+1]*=f;a[i+2]*=f;}}
+ pass(a,t,D,D,r,true);
+ for(i=0;i<n;i+=4){var a2=t[i+3];if(a2>0){var g=255/a2;t[i]*=g;t[i+1]*=g;t[i+2]*=g;t[i+3]=255;}}
+ var rc2=document.createElement('canvas');rc2.width=D;rc2.height=D;rc2.getContext('2d').putImageData(new ImageData(t,D,D),0,0);
+ var oc2=document.createElement('canvas');oc2.width=w;oc2.height=h;var y=oc2.getContext('2d',{willReadFrequently:true});
+ y.imageSmoothingQuality='high';y.translate(w/2,h/2);y.rotate(ang);y.scale(1/s,1/s);y.drawImage(rc2,-D/2,-D/2);
+ return y.getImageData(0,0,w,h).data;
+}
+var radW=null,radK='';
+function radialBlur(w,h,b,fast){
+ var amount=Math.min(0.9,b/80),N=fast?7:18,sc=Math.min(1,(fast?520:900)/Math.max(w,h)),sw=Math.max(1,Math.round(w*sc)),sh=Math.max(1,Math.round(h*sc));
+ ensureOC(w,h);
+ dc.width=sw;dc.height=sh;dcx.imageSmoothingQuality='high';dcx.drawImage(oc,0,0,sw,sh);
+ var src=dcx.getImageData(0,0,sw,sh).data,out=new Uint8ClampedArray(sw*sh*4),cx=sw/2,cy=sh/2,x,y,k,i,fs=[];
+ for(k=0;k<N;k++)fs.push(1-amount*k/(N-1));
+ for(y=0;y<sh;y++)for(x=0;x<sw;x++){
+  var dx=x-cx,dy=y-cy,r=0,g=0,bb=0;
+  for(k=0;k<N;k++){var f=fs[k];i=(((cy+dy*f)|0)*sw+((cx+dx*f)|0))*4;r+=src[i];g+=src[i+1];bb+=src[i+2];}
+  i=(y*sw+x)*4;out[i]=r/N;out[i+1]=g/N;out[i+2]=bb/N;out[i+3]=255;
+ }
+ dcx.putImageData(new ImageData(out,sw,sh),0,0);
+ uc.width=w;uc.height=h;ucx.imageSmoothingEnabled=true;ucx.imageSmoothingQuality='high';ucx.drawImage(dc,0,0,w,h);
+ var up=ucx.getImageData(0,0,w,h).data,o=orig.data,n=w*h,p,j;
+ if(!radW||radK!==w+'x'+h){
+  radW=new Float32Array(n);var mx=Math.hypot(w/2,h/2);
+  for(p=0;p<n;p++){var xx=p%w-w/2,yy=((p/w)|0)-h/2,tt=Math.hypot(xx,yy)/mx/0.35;tt=tt>1?1:tt;radW[p]=tt*tt*(3-2*tt);}
+  radK=w+'x'+h;
+ }
+ for(p=0,j=0;p<n;p++,j+=4){var q=radW[p];up[j]=o[j]+(up[j]-o[j])*q;up[j+1]=o[j+1]+(up[j+1]-o[j+1])*q;up[j+2]=o[j+2]+(up[j+2]-o[j+2])*q;up[j+3]=o[j+3];}
+ return up;
+}
+var cmpOn=false,cmpX=0.5,cmg=null;
+function cmpHit(p){var k=cv.width/(cv.getBoundingClientRect().width||cv.width);return Math.abs(p.x-cmpX*cv.width)<40*k;}
+function cmMove(e){var p=pos(e);cmpX=Math.max(0.02,Math.min(0.98,p.x/cv.width));queue();e.preventDefault();}
+function cmDown(e){try{cv.setPointerCapture(e.pointerId);}catch(x){}cmg=true;cmMove(e);}
+function drawCompare(g){
+ if(!cmpOn||!orig)return;
+ var k=cv.width/(cv.getBoundingClientRect().width||cv.width),x=cmpX*cv.width,H=cv.height,rr=18*k;
+ g.save();g.shadowColor='transparent';g.globalAlpha=1;
+ g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=4*k;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
+ g.strokeStyle='#fff';g.lineWidth=2*k;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
+ g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=2*k;g.beginPath();g.arc(x,H/2,rr,0,Math.PI*2);g.fill();g.stroke();
+ g.fillStyle='#333';
+ g.beginPath();g.moveTo(x-rr*0.6,H/2);g.lineTo(x-rr*0.15,H/2-rr*0.42);g.lineTo(x-rr*0.15,H/2+rr*0.42);g.closePath();g.fill();
+ g.beginPath();g.moveTo(x+rr*0.6,H/2);g.lineTo(x+rr*0.15,H/2-rr*0.42);g.lineTo(x+rr*0.15,H/2+rr*0.42);g.closePath();g.fill();
+ g.restore();
+}
+$('cmpOn').addEventListener('change',function(){cmpOn=this.checked;setTouch();queue();});
+document.querySelectorAll('[data-fx]').forEach(function(x){x.addEventListener('click',function(){$('mField').hidden=(x.dataset.fx!=='motion');});});
+$('mAng').addEventListener('input',function(){$('mAngv').textContent=this.value+'\u00b0';blurDirty=true;fastBlur=true;clearTimeout(fastTmr);fastTmr=setTimeout(function(){fastBlur=false;blurDirty=true;queue();},260);queue();});
+var maskVer=0,mCache=null,mCacheVer=-1,mCacheFor=null;
+function getMask(w,h){
+ if(mCache&&mCacheVer===maskVer&&mCacheFor===mc&&mCache.length===w*h*4)return mCache;
+ mCache=mctx.getImageData(0,0,w,h).data;mCacheVer=maskVer;mCacheFor=mc;return mCache;
+}
+function needExact(){
+ if(fx==='pixel')return false;
+ if(fx==='blur')return (+amt.value)*cv.width/800<9;
+ return true;
+}
+function dw(x,y,r){maskVer++;if(!drw)drw={x0:x-r,y0:y-r,x1:x+r,y1:y+r};else{drw.x0=Math.min(drw.x0,x-r);drw.y0=Math.min(drw.y0,y-r);drw.x1=Math.max(drw.x1,x+r);drw.y1=Math.max(drw.y1,y+r);}}
+function queueP(){if(!pending){pending=true;requestAnimationFrame(render);}}
+function hqOn(){return focus&&fullImg&&fullImg.width/cv.width>1.05&&fz.s*DPR>0.95;}
+function rotInto(src,k,nw,nh){
+ var c=document.createElement('canvas');c.width=nw;c.height=nh;var x=c.getContext('2d');
+ if(k==='r'){x.translate(nw,0);x.rotate(Math.PI/2);}else if(k==='l'){x.translate(0,nh);x.rotate(-Math.PI/2);}else{x.translate(nw,0);x.scale(-1,1);}
+ x.drawImage(src,0,0);return c;
+}
+function getPost(){var s=+$('adjSh').value,v=+$('adjVg').value;return (s||v)?{sh:s/100*0.8,vig:v/100}:null;}
+function sharpenArr(d,w,h,a){
+ var c=new Uint8ClampedArray(d),sw=w*4,k=1+4*a;
+ for(var y=0;y<h;y++){var y0=y>0?-sw:0,y1=y<h-1?sw:0;
+  for(var x=0;x<w;x++){var i=y*sw+x*4,x0=x>0?-4:0,x1=x<w-1?4:0;
+   for(var ch=0;ch<3;ch++){var j=i+ch;d[j]=k*c[j]-a*(c[j+x0]+c[j+x1]+c[j+y0]+c[j+y1]);}}}
+}
+function mixArrays(o,b,m,d,N,G){
+ var showTint=tint.checked&&!!m,K=getAdj(),P=getPost(),vg=(P&&P.vig>0&&G)?P.vig:0,gw=G?G.w:1;
+ for(var p=0,i=0;p<N;p++,i+=4){
+  var wb=1,a=0;
+  if(m){a=m[i+3]/255;wb=(mode==='paint')?a:1-a;}
+  var r=o[i]+(b[i]-o[i])*wb,g=o[i+1]+(b[i+1]-o[i+1])*wb,bl=o[i+2]+(b[i+2]-o[i+2])*wb;
+  if(K){r=(r-128)*K.cf+128+K.bo;g=(g-128)*K.cf+128+K.bo;bl=(bl-128)*K.cf+128+K.bo;
+   if(K.sat!==1){var l=0.299*r+0.587*g+0.114*bl;r=l+(r-l)*K.sat;g=l+(g-l)*K.sat;bl=l+(bl-l)*K.sat;}
+   if(K.f===1){var yy=0.299*r+0.587*g+0.114*bl;r=yy;g=yy;bl=yy;}
+   else if(K.f===2){var r2=0.393*r+0.769*g+0.189*bl,g2=0.349*r+0.686*g+0.168*bl;bl=0.272*r+0.534*g+0.131*bl;r=r2;g=g2;}
+   else if(K.f===3){r=255-r;g=255-g;bl=255-bl;}
+  }
+  if(vg){var u=G.u0+G.du*(p%gw)-0.5,v=G.v0+G.dv*((p/gw)|0)-0.5,dd=Math.sqrt(u*u+v*v)*1.4142,sv=(dd-0.3)/0.7;sv=sv<0?0:(sv>1?1:sv);var f=1-vg*sv*sv*(3-2*sv)*0.9;r*=f;g*=f;bl*=f;}
+  if(showTint&&a>0){var tt=0.35*a;r=r*(1-tt)+255*tt;g=g*(1-tt)+60*tt;bl=bl*(1-tt)+60*tt;}
+  d[i]=r;d[i+1]=g;d[i+2]=bl;d[i+3]=255;
+ }
+}
+function vrender(R){
+ var W=vc.width,H=vc.height,sc=fz.s*DPR;
+ if(!bc||bc.width!==cv.width||bc.height!==cv.height){bc=document.createElement('canvas');bc.width=cv.width;bc.height=cv.height;bctx=bc.getContext('2d');bdirty=true;}
+ if(bdirty){bctx.putImageData(blurData,0,0);bdirty=false;}
+ if(!R){vctx.fillStyle='#0b0f14';vctx.fillRect(0,0,W,H);R={x:0,y:0,w:W,h:H};}
+ var ax=Math.max(0,Math.ceil(fz.x*DPR)),ay=Math.max(0,Math.ceil(fz.y*DPR)),bx=Math.min(W,Math.floor((fz.x+cv.width*fz.s)*DPR)),by=Math.min(H,Math.floor((fz.y+cv.height*fz.s)*DPR)),
+  x0=Math.max(R.x,ax),y0=Math.max(R.y,ay),x1=Math.min(R.x+R.w,bx),y1=Math.min(R.y+R.h,by),w=x1-x0,h=y1-y0;
+ if(w>0&&h>0){
+  var wx=(x0-fz.x*DPR)/sc,wy=(y0-fz.y*DPR)/sc,ww=w/sc,wh=h/sc,kf=fullImg.width/cv.width,m=null;
+  T1.width=w;T1.height=h;T2.width=w;T2.height=h;
+  c1.imageSmoothingQuality='high';c1.drawImage(fullImg,wx*kf,wy*kf,ww*kf,wh*kf,0,0,w,h);
+  var zero=(+amt.value<0.3);if(!zero){c2.imageSmoothingEnabled=(fx!=='pixel');c2.drawImage(bc,wx,wy,ww,wh,0,0,w,h);}
+  if(mode!=='full'){T3.width=w;T3.height=h;c3.drawImage(mc,wx,wy,ww,wh,0,0,w,h);m=c3.getImageData(0,0,w,h).data;}
+  var out=vctx.createImageData(w,h);
+  var od=c1.getImageData(0,0,w,h).data;mixArrays(od,zero?od:c2.getImageData(0,0,w,h).data,m,out.data,w*h,{w:w,u0:(x0-fz.x*DPR)/sc/cv.width,v0:(y0-fz.y*DPR)/sc/cv.height,du:1/sc/cv.width,dv:1/sc/cv.height});
+  var PP=getPost();if(PP&&PP.sh)sharpenArr(out.data,w,h,PP.sh);
+  if(cmpOn){var cx0=Math.max(0,Math.min(w,Math.round(cmpX*cv.width*sc+fz.x*DPR)-x0));for(var ry=0;ry<h;ry++){if(cx0>0)out.data.set(od.subarray(ry*w*4,(ry*w+cx0)*4),ry*w*4);}}
+  vctx.putImageData(out,x0,y0);
+ }
+ if($('wmOn').checked||ovOn()){var sv=ctx;ctx=vctx;vctx.save();vctx.setTransform(sc,0,0,sc,fz.x*DPR,fz.y*DPR);drawWM(false);vctx.restore();ctx=sv;}
+}
+function hqRender(all,rw){
+ var R=null;
+ if(!hqShown){vc.style.display='block';cv.style.opacity='0';hqShown=true;all=true;}
+ var W=Math.round(stg.clientWidth*DPR),H=Math.round(stg.clientHeight*DPR);
+ if(vc.width!==W||vc.height!==H){vc.width=W;vc.height=H;all=true;}
+ if(!all&&rw&&!$('wmOn').checked&&!ovOn()){var s=fz.s*DPR;R={x:Math.floor(fz.x*DPR+rw.x0*s)-2,y:Math.floor(fz.y*DPR+rw.y0*s)-2,w:Math.ceil((rw.x1-rw.x0)*s)+5,h:Math.ceil((rw.y1-rw.y0)*s)+5};}
+ vrender(R);
+}
+var fltK=0,upK=0,focus=false,frozen=false,fz={s:1,x:0,y:0},fit=1,fps={},fg=null,stg=$('stage'),vw=document.querySelector('.viewer'),fbar=$('fbar'),zbtn=$('fZoom');
+function getAdj(){
+ var b=+$('adjB').value,c=+$('adjC').value,sv=+$('adjS').value;
+ if(!b&&!c&&!sv&&!fltK)return null;
+ var C=Math.max(-230,Math.min(230,c*2.55));
+ return {bo:b*2.55,cf:(259*(C+255))/(255*(259-C)),sat:1+sv/100,f:fltK};
+}
+['adjB','adjC','adjS','adjSh','adjVg'].forEach(function(id){$(id).addEventListener('input',function(){$(id+'v').textContent=this.value;queue();});});
+document.querySelectorAll('[data-flt]').forEach(function(x){x.addEventListener('click',function(){fltK=+x.dataset.flt;document.querySelectorAll('[data-flt]').forEach(function(y){y.classList.toggle('on',y===x);});queue();});});
+$('adjReset').addEventListener('click',function(){['adjB','adjC','adjS','adjSh','adjVg'].forEach(function(id){$(id).value=0;$(id+'v').textContent='0';});fltK=0;document.querySelectorAll('[data-flt]').forEach(function(y){y.classList.toggle('on',y.dataset.flt==='0');});queue();});
+document.querySelectorAll('[data-up]').forEach(function(x){x.addEventListener('click',function(){upK=+x.dataset.up;document.querySelectorAll('[data-up]').forEach(function(y){y.classList.toggle('on',y===x);});});});
+function fcount(){return Object.keys(fps).length;}
+function fapply(){cv.style.transform='translate('+fz.x+'px,'+fz.y+'px) scale('+fz.s+')';zbtn.textContent='\u27f2 '+(fz.s/fit).toFixed(1)+'x';queue();}
+function ffit(){
+ var W=stg.clientWidth,H=stg.clientHeight-fbar.offsetHeight-8;
+ fit=Math.min(W/cv.width,H/cv.height)*0.97;fz.s=fit;fz.x=(W-cv.width*fit)/2;fz.y=(H-cv.height*fit)/2;fapply();
+}
+function openFocus(){
+ if(!orig||focus)return;
+ vw.style.minHeight=vw.offsetHeight+'px';
+ focus=true;vw.classList.add('fo');stg.classList.add('fs');fbar.hidden=false;document.body.style.overflow='hidden';
+ cv.style.width=cv.width+'px';cv.style.height=cv.height+'px';cv.style.maxWidth='none';cv.style.maxHeight='none';
+ $('famt').value=amt.value;$('fbsz').value=bsz.value;$('fErase').classList.toggle('on',erase);ffit();updHist();
+}
+function closeFocus(){
+ if(!focus)return;
+ setFreeze(false);focus=false;fps={};fg=null;
+ vw.classList.remove('fo');stg.classList.remove('fs');fbar.hidden=true;document.body.style.overflow='';vw.style.minHeight='';
+ cv.style.transform='';cv.style.height='';zm.dispatchEvent(new Event('input'));if(hqShown){vc.style.display='none';cv.style.opacity='';hqShown=false;}queue();
+}
+function startPinch(){
+ var k=Object.keys(fps),a=fps[k[0]],b=fps[k[1]],r=stg.getBoundingClientRect();
+ fg={mode:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top,s:fz.s,x:fz.x,y:fz.y};
+}
+stg.addEventListener('pointerdown',function(e){
+ if(!focus||frozen||rEdit()||cOn||(cmpOn&&cmpHit(pos(e))))return;
+ fps[e.pointerId]={x:e.clientX,y:e.clientY};
+ if(fcount()>=2){stop();wmDrag=false;ptrs={};pinch=null;startPinch();e.stopPropagation();e.preventDefault();return;}
+ if(!(canPaint()||wmMove)){fg={mode:'pan',px:e.clientX,py:e.clientY,x:fz.x,y:fz.y};e.stopPropagation();e.preventDefault();}
+},true);
+stg.addEventListener('pointermove',function(e){
+ if(!focus||frozen||rEdit()||cOn||!fps[e.pointerId])return;
+ fps[e.pointerId]={x:e.clientX,y:e.clientY};
+ if(!fg)return;
+ var r=stg.getBoundingClientRect();
+ if(fg.mode==='pinch'&&fcount()>=2){
+  var k=Object.keys(fps),a=fps[k[0]],b=fps[k[1]],d=Math.hypot(a.x-b.x,a.y-b.y)||1,
+   mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top,s=Math.max(fit*0.5,Math.min(fit*16,fg.s*d/fg.d)),
+   cx=(fg.mx-fg.x)/fg.s,cy=(fg.my-fg.y)/fg.s;
+  fz.s=s;fz.x=mx-cx*s;fz.y=my-cy*s;
+ }else if(fg.mode==='pan'){fz.x=fg.x+e.clientX-fg.px;fz.y=fg.y+e.clientY-fg.py;}
+ fapply();e.stopPropagation();e.preventDefault();
+},true);
+function fend(e){
+ if(!focus||frozen||rEdit()||cOn||!fps[e.pointerId])return;
+ delete fps[e.pointerId];
+ var n=fcount();
+ if(n===0)fg=null;
+ else if(n===1){var p=fps[Object.keys(fps)[0]];fg={mode:'pan',px:p.x,py:p.y,x:fz.x,y:fz.y};}
+ else startPinch();
+}
+stg.addEventListener('pointerup',fend,true);stg.addEventListener('pointercancel',fend,true);
+stg.addEventListener('wheel',function(e){
+ if(!focus)return;e.preventDefault();if(frozen)return;
+ var r=stg.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0015)),
+  s=Math.max(fit*0.5,Math.min(fit*16,fz.s*f)),cx=(mx-fz.x)/fz.s,cy=(my-fz.y)/fz.s;
+ fz.s=s;fz.x=mx-cx*s;fz.y=my-cy*s;fapply();
+},{passive:false});
+function setFreeze(v){
+ frozen=v;$('fFreeze').classList.toggle('on',v);$('fZoom').disabled=v;
+ if(v){fps={};fg=null;
+  if(mode==='full')document.querySelector('[data-mode=paint]').click();
+  if(tool==='move')document.querySelector('[data-tool=brush]').click();}
+}
+$('fFreeze').addEventListener('click',function(){setFreeze(!frozen);});
+$('fErase').addEventListener('click',function(){(erase?$('tPaint'):$('tErase')).click();this.classList.toggle('on',erase);});
+$('focusB').addEventListener('click',openFocus);
+cv.addEventListener('click',function(){if(!focus&&orig&&!canPaint()&&!wmMove&&!rEdit()&&!cOn&&!cmpOn)openFocus();});
+$('fDone').addEventListener('click',closeFocus);zbtn.addEventListener('click',ffit);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeFocus();});
+$('famt').addEventListener('input',function(){amt.value=this.value;amt.dispatchEvent(new Event('input'));});
+$('fbsz').addEventListener('input',function(){bsz.value=this.value;bsz.dispatchEvent(new Event('input'));});
+$('fUndo').addEventListener('click',function(){undoB.click();});$('fRedo').addEventListener('click',function(){redoB.click();});
+amt.addEventListener('input',function(){blurDirty=true;fastBlur=true;clearTimeout(fastTmr);fastTmr=setTimeout(function(){fastBlur=false;if(needExact()){blurDirty=true;queue();}},260);queue();});
 document.querySelectorAll('[data-v]').forEach(function(x){x.addEventListener('click',function(){amt.value=x.dataset.v;blurDirty=true;queue();});});
 save.addEventListener('click',function(){
  if(blurDirty)computeBlur();
- composite(true);drawWM(true);outimg.src=cv.toDataURL('image/png');composite(false);drawWM();
+ composite(true);drawWM(true);outimg.src=exportURL();composite(false);drawWM();
  out.hidden=false;out.scrollIntoView({behavior:'smooth'});
 });
 })();
@@ -425,7 +1022,15 @@ document.getElementById('outClose').addEventListener('click',function(){document
 </script>
 <script>
 (function(){
-var L={"en": ["Blur · Pixelate · Watermark · Rotate", "Tap “Choose image” below to pick a photo", "Original (hold)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Light", "Medium", "Strong", "Max", "Where to apply", "Whole image", "Only the area I select", "Keep selection sharp, apply to the rest", "Brush", "Box", "Circle", "Hand", "Paint", "Eraser", "Undo", "Redo", "Clear all", "Brush size", "Edge softness", "Show selected area in red", "Red shows only in the preview, not in the saved image.", "Enable watermark", "Text", "Logo / image", "White", "Black", "Red", "Choose logo", "A PNG logo with a transparent background looks best.", "Style", "Size", "Opacity", "Angle", "Position", "Bottom right", "Bottom left", "Top right", "Top left", "Center", "Tiled across the image (diagonal)", "Custom (dragged)", "Move watermark", "Lock position", "Drag on the image to move the watermark; pinch with two fingers to resize. Tap “Lock position” to fix it.", "Rotate and flip", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotating clears Undo history, so rotate before painting.", "Choose image", "Save", "Image ready", "Press and hold the image, then choose “Save image”.", "Close", "Could not open this image. Try a JPG or PNG.", "© My Name"], "hinglish": ["Blur · Pixelate · Watermark · Rotate", "Neeche \"Image choose karo\" dabake gallery se image lo", "Original (dabaye rakho)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Halka", "Medium", "Strong", "Max", "Kahan lagana hai", "Poori image", "Jo hissa chunu, wahi par", "Jo hissa chunu wo saaf, baaki par", "Brush", "Box", "Gola", "Haath", "Paint", "Eraser", "Undo", "Redo", "Sab mitao", "Brush size", "Kinara soft", "Chuna hissa laal dikhao", "Laal rang sirf preview mein dikhta hai, save ki hui image mein nahi aata. \"Haath\" se zoom ke baad image scroll hoti hai.", "Watermark chalu karo", "Text", "Logo / image", "Safed", "Kaala", "Laal", "Logo choose karo", "Transparent background wala PNG logo sabse achha dikhta hai.", "Style", "Size", "Opacity", "Tedha (angle)", "Jagah", "Neeche-right", "Neeche-left", "Upar-right", "Upar-left", "Beech mein", "Poori image par (tirchha, repeat)", "Khud khiskaya hua", "Watermark ko khiskao", "Fix karo (jagah pakki)", "Watermark chalu ho to image par ungli se khiskao, do ungliyon se (pinch) bada-chhota karo. Jagah pakki karne ke liye \"Fix karo\" dabao, dobara khiskana ho to \"Khiskao\".", "Ghumao aur palto", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotate karne par Undo history saaf ho jaati hai, isliye pehle rotate karo, phir paint karo. Bahut badi image 1600 px tak chhoti ho jaati hai.", "Image choose karo", "Save karo", "Image tayyar hai", "Image ko dabaye rakho (long-press) aur \"Save image\" chuno.", "Band karo", "Ye image open nahi ho paayi. Koi JPG ya PNG try karo.", "© Mera Naam"], "hi": ["ब्लर · पिक्सलेट · वॉटरमार्क · रोटेट", "फ़ोटो चुनने के लिए नीचे “इमेज चुनें” दबाएँ", "ओरिजिनल (दबाए रखें)", "ब्लर", "वॉटरमार्क", "इमेज", "इफ़ेक्ट", "गॉसियन ब्लर", "पिक्सलेट", "तीव्रता", "हल्का", "मध्यम", "तेज़", "अधिकतम", "कहाँ लगाना है", "पूरी इमेज", "सिर्फ़ चुना हुआ हिस्सा", "चुना हिस्सा साफ़ रखें, बाक़ी पर लगाएँ", "ब्रश", "बॉक्स", "गोला", "हाथ", "पेंट", "इरेज़र", "पूर्ववत", "फिर करें", "सब मिटाएँ", "ब्रश का आकार", "किनारे की कोमलता", "चुना हुआ हिस्सा लाल दिखाएँ", "लाल रंग सिर्फ़ प्रीव्यू में दिखता है, सेव की गई इमेज में नहीं।", "वॉटरमार्क चालू करें", "टेक्स्ट", "लोगो / इमेज", "सफ़ेद", "काला", "लाल", "लोगो चुनें", "पारदर्शी बैकग्राउंड वाला PNG लोगो सबसे अच्छा दिखता है।", "शैली", "आकार", "पारदर्शिता", "कोण", "स्थान", "नीचे दाएँ", "नीचे बाएँ", "ऊपर दाएँ", "ऊपर बाएँ", "बीच में", "पूरी इमेज पर (तिरछा, रिपीट)", "अपनी जगह (खिसकाया हुआ)", "वॉटरमार्क खिसकाएँ", "जगह पक्की करें", "इमेज पर खिसकाकर वॉटरमार्क हिलाएँ, दो उँगलियों से पिंच करके आकार बदलें। पक्का करने के लिए “जगह पक्की करें” दबाएँ।", "घुमाएँ और पलटें", "↺ बाएँ 90°", "↻ दाएँ 90°", "पलटें", "रोटेट करने पर Undo हिस्ट्री साफ़ हो जाती है, इसलिए पेंट से पहले रोटेट करें।", "इमेज चुनें", "सेव करें", "इमेज तैयार है", "इमेज को दबाए रखें (लॉन्ग-प्रेस) और “Save image” चुनें।", "बंद करें", "यह इमेज नहीं खुल पाई। कोई JPG या PNG आज़माएँ।", "© मेरा नाम"], "ar": ["تمويه · تبكسل · علامة مائية · تدوير", "اضغط «اختيار صورة» في الأسفل لاختيار صورة", "الأصلية (اضغط مطولاً)", "تمويه", "علامة مائية", "الصورة", "التأثير", "تمويه غاوسي", "تبكسل", "الشدة", "خفيف", "متوسط", "قوي", "الأقصى", "مكان التطبيق", "الصورة كاملة", "المنطقة التي أحددها فقط", "إبقاء المنطقة المحددة واضحة وتطبيقه على الباقي", "فرشاة", "مربع", "دائرة", "يد", "رسم", "ممحاة", "تراجع", "إعادة", "مسح الكل", "حجم الفرشاة", "نعومة الحواف", "عرض المنطقة المحددة باللون الأحمر", "يظهر اللون الأحمر في المعاينة فقط وليس في الصورة المحفوظة.", "تفعيل العلامة المائية", "نص", "شعار / صورة", "أبيض", "أسود", "أحمر", "اختيار شعار", "يبدو شعار PNG بخلفية شفافة أفضل.", "النمط", "الحجم", "الشفافية", "الزاوية", "الموضع", "أسفل اليمين", "أسفل اليسار", "أعلى اليمين", "أعلى اليسار", "الوسط", "مكرر على كامل الصورة (قطري)", "مخصص (بالسحب)", "تحريك العلامة المائية", "تثبيت الموضع", "اسحب على الصورة لتحريك العلامة المائية، واستخدم إصبعين لتغيير الحجم. اضغط «تثبيت الموضع» لتثبيتها.", "تدوير وقلب", "↺ يسار 90°", "↻ يمين 90°", "قلب", "يؤدي التدوير إلى مسح سجل التراجع، لذا دوّر قبل الرسم.", "اختيار صورة", "حفظ", "الصورة جاهزة", "اضغط مطولاً على الصورة ثم اختر «حفظ الصورة».", "إغلاق", "تعذّر فتح هذه الصورة. جرّب صورة JPG أو PNG.", "© اسمي"], "zh": ["模糊 · 像素化 · 水印 · 旋转", "点击下方“选择图片”来挑选照片", "原图（按住）", "模糊", "水印", "图片", "效果", "高斯模糊", "像素化", "强度", "轻", "中", "强", "最大", "应用范围", "整张图片", "仅所选区域", "保持所选区域清晰，其余部分应用效果", "画笔", "方框", "圆形", "移动", "涂抹", "橡皮擦", "撤销", "重做", "全部清除", "画笔大小", "边缘柔和度", "用红色显示所选区域", "红色仅显示在预览中，不会出现在保存的图片里。", "启用水印", "文字", "徽标 / 图片", "白色", "黑色", "红色", "选择徽标", "背景透明的 PNG 徽标效果最佳。", "样式", "大小", "不透明度", "角度", "位置", "右下", "左下", "右上", "左上", "居中", "铺满整张图片（斜向）", "自定义（拖动）", "移动水印", "锁定位置", "在图片上拖动可移动水印，双指捏合可缩放。点“锁定位置”即可固定。", "旋转与翻转", "↺ 向左 90°", "↻ 向右 90°", "翻转", "旋转会清除撤销记录，请在涂抹前先旋转。", "选择图片", "保存", "图片已就绪", "长按图片，然后选择“保存图片”。", "关闭", "无法打开这张图片，请尝试 JPG 或 PNG。", "© 我的名字"], "tr": ["Bulanıklaştır · Pikselleştir · Filigran · Döndür", "Fotoğraf seçmek için aşağıdaki “Resim seç” düğmesine dokunun", "Orijinal (basılı tut)", "Bulanıklık", "Filigran", "Resim", "Efekt", "Gauss bulanıklığı", "Pikselleştir", "Şiddet", "Hafif", "Orta", "Güçlü", "Maks", "Nereye uygulansın", "Tüm resim", "Yalnızca seçtiğim alan", "Seçimi net tut, geri kalana uygula", "Fırça", "Kutu", "Daire", "El", "Boya", "Silgi", "Geri al", "Yinele", "Hepsini temizle", "Fırça boyutu", "Kenar yumuşaklığı", "Seçili alanı kırmızı göster", "Kırmızı yalnızca önizlemede görünür, kaydedilen resimde görünmez.", "Filigranı etkinleştir", "Metin", "Logo / resim", "Beyaz", "Siyah", "Kırmızı", "Logo seç", "Şeffaf arka planlı PNG logo en iyi görünür.", "Stil", "Boyut", "Opaklık", "Açı", "Konum", "Sağ alt", "Sol alt", "Sağ üst", "Sol üst", "Orta", "Tüm resme döşenmiş (çapraz)", "Özel (sürüklenen)", "Filigranı taşı", "Konumu sabitle", "Filigranı taşımak için görselde sürükleyin, boyutlandırmak için iki parmakla sıkıştırın. Sabitlemek için “Konumu sabitle”ye dokunun.", "Döndür ve çevir", "↺ Sola 90°", "↻ Sağa 90°", "Çevir", "Döndürme, Geri al geçmişini siler; boyamadan önce döndürün.", "Resim seç", "Kaydet", "Resim hazır", "Resme basılı tutun, ardından “Resmi kaydet”i seçin.", "Kapat", "Bu resim açılamadı. JPG veya PNG deneyin.", "© Adım"], "fr": ["Flou · Pixeliser · Filigrane · Pivoter", "Appuyez sur « Choisir une image » ci-dessous pour sélectionner une photo", "Original (maintenir)", "Flou", "Filigrane", "Image", "Effet", "Flou gaussien", "Pixeliser", "Intensité", "Léger", "Moyen", "Fort", "Max", "Où appliquer", "Image entière", "Uniquement la zone sélectionnée", "Garder la sélection nette, appliquer au reste", "Pinceau", "Rectangle", "Cercle", "Main", "Peindre", "Gomme", "Annuler", "Rétablir", "Tout effacer", "Taille du pinceau", "Douceur des bords", "Afficher la zone sélectionnée en rouge", "Le rouge n’apparaît que dans l’aperçu, pas dans l’image enregistrée.", "Activer le filigrane", "Texte", "Logo / image", "Blanc", "Noir", "Rouge", "Choisir un logo", "Un logo PNG à fond transparent rend mieux.", "Style", "Taille", "Opacité", "Angle", "Position", "Bas droite", "Bas gauche", "Haut droite", "Haut gauche", "Centre", "En mosaïque sur toute l’image (diagonal)", "Personnalisée (déplacée)", "Déplacer le filigrane", "Verrouiller la position", "Faites glisser sur l’image pour déplacer le filigrane, pincez à deux doigts pour le redimensionner. Touchez « Verrouiller la position » pour le fixer.", "Pivoter et retourner", "↺ Gauche 90°", "↻ Droite 90°", "Retourner", "La rotation efface l’historique d’annulation : pivotez avant de peindre.", "Choisir une image", "Enregistrer", "Image prête", "Maintenez l’image appuyée, puis choisissez « Enregistrer l’image ».", "Fermer", "Impossible d’ouvrir cette image. Essayez un JPG ou un PNG.", "© Mon nom"]},WD=65,cur='en';
+var b=document.getElementById('themeB'),m=['auto','light','dark'],i=0;
+try{var v=localStorage.getItem('studio-theme');if(m.indexOf(v)>-1)i=m.indexOf(v);}catch(e){}
+function ap(){var r=document.documentElement;if(m[i]==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',m[i]);b.textContent=['\u25d0','\u2600','\u263e'][i];try{localStorage.setItem('studio-theme',m[i]);}catch(e){}}
+b.addEventListener('click',function(){i=(i+1)%3;ap();});ap();
+})();
+</script>
+<script>
+(function(){
+var L={"en": ["Blur · Pixelate · Watermark · Rotate", "Tap “Choose image” below to pick a photo", "Original (hold)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Light", "Medium", "Strong", "Max", "Where to apply", "Whole image", "Only the area I select", "Keep selection sharp, apply to the rest", "Brush", "Box", "Circle", "Hand", "Paint", "Eraser", "Undo", "Redo", "Clear all", "Brush size", "Edge softness", "Show selected area in red", "Red shows only in the preview, not in the saved image.", "Enable watermark", "Text", "Logo / image", "White", "Black", "Red", "Choose logo", "A PNG logo with a transparent background looks best.", "Style", "Size", "Opacity", "Angle", "Position", "Bottom right", "Bottom left", "Top right", "Top left", "Center", "Tiled across the image (diagonal)", "Custom (dragged)", "Move watermark", "Lock position", "Drag on the image to move the watermark; pinch with two fingers to resize. Tap “Lock position” to fix it.", "Rotate and flip", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotating clears Undo history, so rotate before painting.", "Choose image", "Save", "Image ready", "Press and hold the image, then choose “Save image”.", "Close", "Could not open this image. Try a JPG or PNG.", "© My Name", "Adjust", "Colors", "Brightness", "Contrast", "Saturation", "Filters", "None", "B&W", "Sepia", "Invert", "Reset colors", "Output size", "Larger sizes enlarge the saved image smoothly (max 4096 px on the long side). It cannot add new detail.", "Focus", "Done", "Freeze", "Type angle (0–180°)", "Ruler color", "Format", "Quality", "Original", "Crop", "Apply", "Cancel", "Free", "View", "Show grid lines", "Drag the box or its edges. Tap Apply to cut the image.", "Motion", "Radial", "Direction", "Sharpen", "Vignette", "Before / After slider", "Add ruler", "Remove ruler", "Width", "Grid color", "Divisions", "Ruler", "Lock ruler", "Place the ruler, lock it, then paint: the effect stays on the side where you start your stroke.", "Download", "Preparing…", "Download did not start. Press and hold the image to save it, or open this page in Chrome.", "Premium", "Standard", "Small file", "Premium = lossless PNG at the photo’s full size."], "hinglish": ["Blur · Pixelate · Watermark · Rotate", "Neeche \"Image choose karo\" dabake gallery se image lo", "Original (dabaye rakho)", "Blur", "Watermark", "Image", "Effect", "Gaussian blur", "Pixelate", "Strength", "Halka", "Medium", "Strong", "Max", "Kahan lagana hai", "Poori image", "Jo hissa chunu, wahi par", "Jo hissa chunu wo saaf, baaki par", "Brush", "Box", "Gola", "Haath", "Paint", "Eraser", "Undo", "Redo", "Sab mitao", "Brush size", "Kinara soft", "Chuna hissa laal dikhao", "Laal rang sirf preview mein dikhta hai, save ki hui image mein nahi aata. \"Haath\" se zoom ke baad image scroll hoti hai.", "Watermark chalu karo", "Text", "Logo / image", "Safed", "Kaala", "Laal", "Logo choose karo", "Transparent background wala PNG logo sabse achha dikhta hai.", "Style", "Size", "Opacity", "Tedha (angle)", "Jagah", "Neeche-right", "Neeche-left", "Upar-right", "Upar-left", "Beech mein", "Poori image par (tirchha, repeat)", "Khud khiskaya hua", "Watermark ko khiskao", "Fix karo (jagah pakki)", "Watermark chalu ho to image par ungli se khiskao, do ungliyon se (pinch) bada-chhota karo. Jagah pakki karne ke liye \"Fix karo\" dabao, dobara khiskana ho to \"Khiskao\".", "Ghumao aur palto", "↺ Left 90°", "↻ Right 90°", "Flip", "Rotate karne par Undo history saaf ho jaati hai, isliye pehle rotate karo, phir paint karo. Bahut badi image 1600 px tak chhoti ho jaati hai.", "Image choose karo", "Save karo", "Image tayyar hai", "Image ko dabaye rakho (long-press) aur \"Save image\" chuno.", "Band karo", "Ye image open nahi ho paayi. Koi JPG ya PNG try karo.", "© Mera Naam", "Adjust", "Colors", "Brightness", "Contrast", "Saturation", "Filters", "None", "B&W", "Sepia", "Invert", "Colors reset karo", "Output size", "Bada size save ki hui image ko smooth tareeke se bada karta hai (lambi side par max 4096 px). Isse naya detail nahi aata.", "Focus", "Ho gaya", "Freeze", "Angle type karo (0–180°)", "Scale ka color", "Format", "Quality", "Original", "Crop", "Apply karo", "Cancel karo", "Free", "View", "Grid lines dikhao", "Box ya uske kinaron ko kheencho. Image kaatne ke liye Apply dabao.", "Motion", "Radial", "Direction", "Sharpen", "Vignette", "Before / After slider", "Scale add karo", "Scale hatao", "Width", "Grid ka color", "Divisions", "Scale", "Scale lock karo", "Scale ko image par rakho, lock karo, phir brush chalao: effect sirf usi taraf jayega jahan se brush shuru kiya.", "Download", "Taiyaar ho raha hai…", "Download shuru nahi hua. Image ko long-press karke save karo, ya page ko Chrome mein kholo.", "Premium", "Standard", "Small file", "Premium = photo ke poore size mein bina quality khoye PNG."], "hi": ["ब्लर · पिक्सलेट · वॉटरमार्क · रोटेट", "फ़ोटो चुनने के लिए नीचे “इमेज चुनें” दबाएँ", "ओरिजिनल (दबाए रखें)", "ब्लर", "वॉटरमार्क", "इमेज", "इफ़ेक्ट", "गॉसियन ब्लर", "पिक्सलेट", "तीव्रता", "हल्का", "मध्यम", "तेज़", "अधिकतम", "कहाँ लगाना है", "पूरी इमेज", "सिर्फ़ चुना हुआ हिस्सा", "चुना हिस्सा साफ़ रखें, बाक़ी पर लगाएँ", "ब्रश", "बॉक्स", "गोला", "हाथ", "पेंट", "इरेज़र", "पूर्ववत", "फिर करें", "सब मिटाएँ", "ब्रश का आकार", "किनारे की कोमलता", "चुना हुआ हिस्सा लाल दिखाएँ", "लाल रंग सिर्फ़ प्रीव्यू में दिखता है, सेव की गई इमेज में नहीं।", "वॉटरमार्क चालू करें", "टेक्स्ट", "लोगो / इमेज", "सफ़ेद", "काला", "लाल", "लोगो चुनें", "पारदर्शी बैकग्राउंड वाला PNG लोगो सबसे अच्छा दिखता है।", "शैली", "आकार", "पारदर्शिता", "कोण", "स्थान", "नीचे दाएँ", "नीचे बाएँ", "ऊपर दाएँ", "ऊपर बाएँ", "बीच में", "पूरी इमेज पर (तिरछा, रिपीट)", "अपनी जगह (खिसकाया हुआ)", "वॉटरमार्क खिसकाएँ", "जगह पक्की करें", "इमेज पर खिसकाकर वॉटरमार्क हिलाएँ, दो उँगलियों से पिंच करके आकार बदलें। पक्का करने के लिए “जगह पक्की करें” दबाएँ।", "घुमाएँ और पलटें", "↺ बाएँ 90°", "↻ दाएँ 90°", "पलटें", "रोटेट करने पर Undo हिस्ट्री साफ़ हो जाती है, इसलिए पेंट से पहले रोटेट करें।", "इमेज चुनें", "सेव करें", "इमेज तैयार है", "इमेज को दबाए रखें (लॉन्ग-प्रेस) और “Save image” चुनें।", "बंद करें", "यह इमेज नहीं खुल पाई। कोई JPG या PNG आज़माएँ।", "© मेरा नाम", "एडजस्ट", "रंग", "ब्राइटनेस", "कॉन्ट्रास्ट", "सैचुरेशन", "फ़िल्टर", "कोई नहीं", "ब्लैक-व्हाइट", "सेपिया", "इन्वर्ट", "रंग रीसेट करें", "आउटपुट साइज़", "बड़ा साइज़ सेव की गई इमेज को स्मूद तरीके से बड़ा करता है (लंबी साइड पर अधिकतम 4096 px)। इससे नया डिटेल नहीं आता।", "फ़ोकस", "हो गया", "फ़्रीज़", "कोण टाइप करें (0–180°)", "स्केल का रंग", "फ़ॉर्मेट", "क्वालिटी", "ओरिजिनल", "क्रॉप", "लागू करें", "रद्द करें", "फ्री", "व्यू", "ग्रिड लाइनें दिखाएँ", "बॉक्स या उसके किनारों को खींचें। इमेज काटने के लिए “लागू करें” दबाएँ।", "मोशन", "रेडियल", "दिशा", "शार्प", "विग्नेट", "पहले / बाद का स्लाइडर", "स्केल जोड़ें", "स्केल हटाएँ", "चौड़ाई", "ग्रिड का रंग", "खाने", "स्केल", "स्केल लॉक करें", "स्केल को रखें, लॉक करें, फिर पेंट करें: इफ़ेक्ट उसी तरफ़ रहेगा जहाँ से आप स्ट्रोक शुरू करते हैं।", "डाउनलोड", "तैयार हो रहा है…", "डाउनलोड शुरू नहीं हुआ। इमेज को दबाए रखकर सेव करें, या इस पेज को Chrome में खोलें।", "प्रीमियम", "स्टैंडर्ड", "छोटी फ़ाइल", "प्रीमियम = फ़ोटो के पूरे साइज़ में बिना क्वालिटी खोए PNG।"], "ar": ["تمويه · تبكسل · علامة مائية · تدوير", "اضغط «اختيار صورة» في الأسفل لاختيار صورة", "الأصلية (اضغط مطولاً)", "تمويه", "علامة مائية", "الصورة", "التأثير", "تمويه غاوسي", "تبكسل", "الشدة", "خفيف", "متوسط", "قوي", "الأقصى", "مكان التطبيق", "الصورة كاملة", "المنطقة التي أحددها فقط", "إبقاء المنطقة المحددة واضحة وتطبيقه على الباقي", "فرشاة", "مربع", "دائرة", "يد", "رسم", "ممحاة", "تراجع", "إعادة", "مسح الكل", "حجم الفرشاة", "نعومة الحواف", "عرض المنطقة المحددة باللون الأحمر", "يظهر اللون الأحمر في المعاينة فقط وليس في الصورة المحفوظة.", "تفعيل العلامة المائية", "نص", "شعار / صورة", "أبيض", "أسود", "أحمر", "اختيار شعار", "يبدو شعار PNG بخلفية شفافة أفضل.", "النمط", "الحجم", "الشفافية", "الزاوية", "الموضع", "أسفل اليمين", "أسفل اليسار", "أعلى اليمين", "أعلى اليسار", "الوسط", "مكرر على كامل الصورة (قطري)", "مخصص (بالسحب)", "تحريك العلامة المائية", "تثبيت الموضع", "اسحب على الصورة لتحريك العلامة المائية، واستخدم إصبعين لتغيير الحجم. اضغط «تثبيت الموضع» لتثبيتها.", "تدوير وقلب", "↺ يسار 90°", "↻ يمين 90°", "قلب", "يؤدي التدوير إلى مسح سجل التراجع، لذا دوّر قبل الرسم.", "اختيار صورة", "حفظ", "الصورة جاهزة", "اضغط مطولاً على الصورة ثم اختر «حفظ الصورة».", "إغلاق", "تعذّر فتح هذه الصورة. جرّب صورة JPG أو PNG.", "© اسمي", "ضبط", "الألوان", "السطوع", "التباين", "التشبع", "الفلاتر", "بلا", "أبيض وأسود", "سيبيا", "عكس", "إعادة ضبط الألوان", "حجم الإخراج", "الأحجام الأكبر تكبّر الصورة المحفوظة بسلاسة (حتى 4096 بكسل للضلع الأطول). لا يمكنها إضافة تفاصيل جديدة.", "التركيز", "تم", "تثبيت الصورة", "اكتب الزاوية (0–180°)", "لون المسطرة", "الصيغة", "الجودة", "الأصلي", "اقتصاص", "تطبيق", "إلغاء", "حر", "العرض", "إظهار خطوط الشبكة", "اسحب الإطار أو حوافه. اضغط «تطبيق» لقص الصورة.", "حركي", "شعاعي", "الاتجاه", "حدة", "تظليل الحواف", "شريط قبل / بعد", "إضافة مسطرة", "حذف المسطرة", "العرض", "لون الشبكة", "التقسيمات", "المسطرة", "تثبيت المسطرة", "ضع المسطرة ثم ثبّتها ثم ارسم: يبقى التأثير على الجهة التي تبدأ منها الرسم.", "تنزيل", "جارٍ التجهيز…", "لم يبدأ التنزيل. اضغط مطولاً على الصورة لحفظها أو افتح الصفحة في Chrome.", "ممتاز", "قياسي", "ملف صغير", "ممتاز = ‏PNG بلا فقد للجودة بالحجم الكامل للصورة."], "zh": ["模糊 · 像素化 · 水印 · 旋转", "点击下方“选择图片”来挑选照片", "原图（按住）", "模糊", "水印", "图片", "效果", "高斯模糊", "像素化", "强度", "轻", "中", "强", "最大", "应用范围", "整张图片", "仅所选区域", "保持所选区域清晰，其余部分应用效果", "画笔", "方框", "圆形", "移动", "涂抹", "橡皮擦", "撤销", "重做", "全部清除", "画笔大小", "边缘柔和度", "用红色显示所选区域", "红色仅显示在预览中，不会出现在保存的图片里。", "启用水印", "文字", "徽标 / 图片", "白色", "黑色", "红色", "选择徽标", "背景透明的 PNG 徽标效果最佳。", "样式", "大小", "不透明度", "角度", "位置", "右下", "左下", "右上", "左上", "居中", "铺满整张图片（斜向）", "自定义（拖动）", "移动水印", "锁定位置", "在图片上拖动可移动水印，双指捏合可缩放。点“锁定位置”即可固定。", "旋转与翻转", "↺ 向左 90°", "↻ 向右 90°", "翻转", "旋转会清除撤销记录，请在涂抹前先旋转。", "选择图片", "保存", "图片已就绪", "长按图片，然后选择“保存图片”。", "关闭", "无法打开这张图片，请尝试 JPG 或 PNG。", "© 我的名字", "调整", "色彩", "亮度", "对比度", "饱和度", "滤镜", "无", "黑白", "复古褐", "反色", "重置色彩", "输出尺寸", "较大的尺寸会平滑放大保存的图片（长边最大 4096 像素），但无法增加新的细节。", "专注", "完成", "冻结", "输入角度（0–180°）", "直尺颜色", "格式", "质量", "原始尺寸", "裁剪", "应用", "取消", "自由", "视图", "显示网格线", "拖动方框或其边缘，点“应用”即可裁剪。", "动感", "径向", "方向", "锐化", "暗角", "前后对比滑块", "添加直尺", "删除直尺", "宽度", "网格颜色", "分格数", "直尺", "锁定直尺", "放好直尺并锁定后再涂抹：效果只会出现在你起笔的一侧。", "下载", "正在准备…", "下载未开始。请长按图片保存，或在 Chrome 中打开此页面。", "高级", "标准", "小文件", "高级 = 以照片完整尺寸保存的无损 PNG。"], "tr": ["Bulanıklaştır · Pikselleştir · Filigran · Döndür", "Fotoğraf seçmek için aşağıdaki “Resim seç” düğmesine dokunun", "Orijinal (basılı tut)", "Bulanıklık", "Filigran", "Resim", "Efekt", "Gauss bulanıklığı", "Pikselleştir", "Şiddet", "Hafif", "Orta", "Güçlü", "Maks", "Nereye uygulansın", "Tüm resim", "Yalnızca seçtiğim alan", "Seçimi net tut, geri kalana uygula", "Fırça", "Kutu", "Daire", "El", "Boya", "Silgi", "Geri al", "Yinele", "Hepsini temizle", "Fırça boyutu", "Kenar yumuşaklığı", "Seçili alanı kırmızı göster", "Kırmızı yalnızca önizlemede görünür, kaydedilen resimde görünmez.", "Filigranı etkinleştir", "Metin", "Logo / resim", "Beyaz", "Siyah", "Kırmızı", "Logo seç", "Şeffaf arka planlı PNG logo en iyi görünür.", "Stil", "Boyut", "Opaklık", "Açı", "Konum", "Sağ alt", "Sol alt", "Sağ üst", "Sol üst", "Orta", "Tüm resme döşenmiş (çapraz)", "Özel (sürüklenen)", "Filigranı taşı", "Konumu sabitle", "Filigranı taşımak için görselde sürükleyin, boyutlandırmak için iki parmakla sıkıştırın. Sabitlemek için “Konumu sabitle”ye dokunun.", "Döndür ve çevir", "↺ Sola 90°", "↻ Sağa 90°", "Çevir", "Döndürme, Geri al geçmişini siler; boyamadan önce döndürün.", "Resim seç", "Kaydet", "Resim hazır", "Resme basılı tutun, ardından “Resmi kaydet”i seçin.", "Kapat", "Bu resim açılamadı. JPG veya PNG deneyin.", "© Adım", "Ayarla", "Renkler", "Parlaklık", "Kontrast", "Doygunluk", "Filtreler", "Yok", "Siyah-beyaz", "Sepya", "Ters çevir", "Renkleri sıfırla", "Çıktı boyutu", "Daha büyük boyutlar kaydedilen resmi yumuşakça büyütür (uzun kenarda en fazla 4096 px). Yeni ayrıntı eklemez.", "Odak", "Bitti", "Dondur", "Açıyı yazın (0–180°)", "Cetvel rengi", "Biçim", "Kalite", "Orijinal", "Kırp", "Uygula", "İptal", "Serbest", "Görünüm", "Izgara çizgilerini göster", "Kutuyu veya kenarlarını sürükleyin. Kesmek için “Uygula”ya dokunun.", "Hareket", "Radyal", "Yön", "Keskinleştir", "Vinyet", "Önce / Sonra kaydırıcısı", "Cetvel ekle", "Cetveli sil", "Genişlik", "Izgara rengi", "Bölme sayısı", "Cetvel", "Cetveli kilitle", "Cetveli yerleştirin, kilitleyin, sonra boyayın: efekt, fırçayı başlattığınız tarafta kalır.", "İndir", "Hazırlanıyor…", "İndirme başlamadı. Resme basılı tutarak kaydedin veya sayfayı Chrome’da açın.", "Premium", "Standart", "Küçük dosya", "Premium = fotoğrafın tam boyutunda kayıpsız PNG."], "fr": ["Flou · Pixeliser · Filigrane · Pivoter", "Appuyez sur « Choisir une image » ci-dessous pour sélectionner une photo", "Original (maintenir)", "Flou", "Filigrane", "Image", "Effet", "Flou gaussien", "Pixeliser", "Intensité", "Léger", "Moyen", "Fort", "Max", "Où appliquer", "Image entière", "Uniquement la zone sélectionnée", "Garder la sélection nette, appliquer au reste", "Pinceau", "Rectangle", "Cercle", "Main", "Peindre", "Gomme", "Annuler", "Rétablir", "Tout effacer", "Taille du pinceau", "Douceur des bords", "Afficher la zone sélectionnée en rouge", "Le rouge n’apparaît que dans l’aperçu, pas dans l’image enregistrée.", "Activer le filigrane", "Texte", "Logo / image", "Blanc", "Noir", "Rouge", "Choisir un logo", "Un logo PNG à fond transparent rend mieux.", "Style", "Taille", "Opacité", "Angle", "Position", "Bas droite", "Bas gauche", "Haut droite", "Haut gauche", "Centre", "En mosaïque sur toute l’image (diagonal)", "Personnalisée (déplacée)", "Déplacer le filigrane", "Verrouiller la position", "Faites glisser sur l’image pour déplacer le filigrane, pincez à deux doigts pour le redimensionner. Touchez « Verrouiller la position » pour le fixer.", "Pivoter et retourner", "↺ Gauche 90°", "↻ Droite 90°", "Retourner", "La rotation efface l’historique d’annulation : pivotez avant de peindre.", "Choisir une image", "Enregistrer", "Image prête", "Maintenez l’image appuyée, puis choisissez « Enregistrer l’image ».", "Fermer", "Impossible d’ouvrir cette image. Essayez un JPG ou un PNG.", "© Mon nom", "Ajuster", "Couleurs", "Luminosité", "Contraste", "Saturation", "Filtres", "Aucun", "N&B", "Sépia", "Inverser", "Réinitialiser les couleurs", "Taille de sortie", "Les tailles plus grandes agrandissent l’image enregistrée en douceur (4096 px max sur le grand côté). Cela n’ajoute aucun détail.", "Focus", "Terminé", "Figer", "Saisir l’angle (0–180°)", "Couleur de la règle", "Format", "Qualité", "Original", "Recadrer", "Appliquer", "Annuler", "Libre", "Affichage", "Afficher la grille", "Faites glisser le cadre ou ses bords. Touchez « Appliquer » pour recadrer.", "Mouvement", "Radial", "Direction", "Netteté", "Vignettage", "Curseur avant / après", "Ajouter une règle", "Supprimer la règle", "Largeur", "Couleur de la grille", "Divisions", "Règle", "Verrouiller la règle", "Placez la règle, verrouillez-la, puis peignez : l’effet reste du côté où vous commencez le trait.", "Télécharger", "Préparation…", "Le téléchargement n’a pas démarré. Maintenez l’image appuyée pour l’enregistrer ou ouvrez la page dans Chrome.", "Premium", "Standard", "Petit fichier", "Premium = PNG sans perte à la taille complète de la photo."]},WD=65,cur='en';
 window.T=function(k){return (L[cur]||L.en)[k];};
 function apply(c){
  cur=L[c]?c:'en';var d=document.documentElement;
